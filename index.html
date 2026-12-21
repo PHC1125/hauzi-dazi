@@ -359,7 +359,7 @@
     }
 
     .typing-viewport {
-      height: 270px;
+      height: 310px;
       overflow: hidden;
       position: relative;
     }
@@ -369,14 +369,14 @@
       flex-wrap: wrap;
       align-content: flex-start;
       column-gap: 22px;
-      row-gap: 22px;
+      row-gap: 16px;
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       padding: 6px 4px;
     }
 
     .words-track.compact {
       column-gap: 10px;
-      row-gap: 20px;
+      row-gap: 14px;
     }
 
     .typing-stage.blurred .typing-viewport {
@@ -533,6 +533,16 @@
       text-decoration: underline wavy rgba(248, 113, 113, 0.55);
       text-underline-offset: 3px;
       cursor: help;
+    }
+
+    .correction-slot {
+      margin-top: 2px;
+      min-height: 16px;
+      font-size: 0.76rem;
+      line-height: 1.2;
+      color: var(--correct);
+      opacity: 0.92;
+      white-space: nowrap;
     }
 
     .caret {
@@ -1188,7 +1198,7 @@
       }
 
       .typing-viewport {
-        height: 245px;
+        height: 280px;
       }
 
       .results-top {
@@ -3100,6 +3110,12 @@
         els.mistakesBadge.classList.toggle('hidden', count === 0);
       }
 
+      function formatCorrection(tok) {
+        return settings.toneMode === 'numbered'
+          ? `${tok.marked} (${tok.numbered})`
+          : tok.marked;
+      }
+
       function renderTypingStage() {
         if (!session || session.totalWords === 0) {
           els.wordsTrack.innerHTML = '';
@@ -3141,8 +3157,11 @@
             hz.textContent = tok.punct;
             const slot = document.createElement('span');
             slot.className = 'pinyin-slot';
+            const corr = document.createElement('span');
+            corr.className = 'correction-slot';
             el.appendChild(hz);
             el.appendChild(slot);
+            el.appendChild(corr);
             frag.appendChild(el);
             return;
           }
@@ -3158,6 +3177,9 @@
           const slot = document.createElement('span');
           slot.className = 'pinyin-slot';
 
+          const corr = document.createElement('span');
+          corr.className = 'correction-slot';
+
           if (tok.status === 'active') {
             slot.textContent = session.input;
             const caret = document.createElement('span');
@@ -3169,10 +3191,13 @@
           } else if (tok.status === 'wrong') {
             slot.textContent = tok.typed || '—';
             slot.title = `Expected: ${tok.marked} (${tok.numbered}) — ${tok.meaning}`;
+            corr.textContent = formatCorrection(tok);
+            corr.title = tok.meaning;
           }
 
           el.appendChild(hz);
           el.appendChild(slot);
+          el.appendChild(corr);
           frag.appendChild(el);
         });
 
@@ -3201,7 +3226,8 @@
         }
         const trackTop = els.wordsTrack.offsetTop;
         const elTop = activeEl.offsetTop - trackTop;
-        const rowHeight = activeEl.offsetHeight + 22;
+        const rowGap = parseFloat(getComputedStyle(els.wordsTrack).rowGap) || 16;
+        const rowHeight = activeEl.offsetHeight + rowGap;
         if (elTop > rowHeight * 1.15) {
           const offset = Math.max(0, elTop - rowHeight);
           els.wordsTrack.style.transform = `translateY(-${offset}px)`;
@@ -3403,12 +3429,21 @@
           submittedEl.classList.add(tok.status);
           if (tok.hinted) submittedEl.classList.add('hinted');
           const slot = submittedEl.querySelector('.pinyin-slot');
+          const corr = submittedEl.querySelector('.correction-slot');
           if (isCorrect) {
             slot.textContent = tok.marked;
             slot.title = `${tok.marked} (${tok.numbered}) — ${tok.meaning}`;
+            if (corr) {
+              corr.textContent = '';
+              corr.title = '';
+            }
           } else {
             slot.textContent = raw || '—';
             slot.title = `Expected: ${tok.marked} (${tok.numbered}) — ${tok.meaning}`;
+            if (corr) {
+              corr.textContent = formatCorrection(tok);
+              corr.title = tok.meaning;
+            }
           }
         }
 
@@ -3875,6 +3910,7 @@
           settings.toneMode = btn.dataset.tone;
           saveSettings();
           updateConfigUI();
+          renderTypingStage();
           focusInput();
         });
 

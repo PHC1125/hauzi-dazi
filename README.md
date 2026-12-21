@@ -12,7 +12,7 @@ A Monkeytype-inspired Putonghua (Mandarin) Pinyin typing practice app with a cle
   - Default **no tones** mode (`nihao`) and optional **tones (1-5)** mode (`ni3hao3`).
   - Accepts `v` or `u:` for `ü` (e.g., `lvse` for 绿色, `nv3er2` for 女儿).
   - Accepts neutral tone syllables with `5`, `0`, or no digit (e.g., `dong1xi`, `dong1xi5`, or `dong1xi0`).
-- **Instant feedback:** Typed Pinyin turns **green** when correct and **red** when incorrect, with hover tooltips showing the expected Pinyin and meaning.
+- **Instant feedback:** Typed Pinyin turns **green** when correct and **red** when incorrect, with the correct Pinyin displayed directly underneath wrong answers (plus hover tooltips with meaning).
 - **Show Answer button:** Reveals tone-marked Pinyin, numbered Pinyin, and English meaning (marks the item as hinted).
 - **Read Aloud hints:** Uses your browser's built-in Putonghua (`zh-CN`) Web Speech API with `1.0x` / `0.7x` speed toggle and optional Auto-Speak (`After word` / `Before word`).
 - **HSK filter:** Filter `characters`, `words`, and `phrases` by `all`, `HSK 1-2`, `HSK 3-4`, or `HSK 5-6`.
