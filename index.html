@@ -1,0 +1,3863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hauzi Dazi — Putonghua Pinyin Typing Practice</title>
+  <meta name="description" content="A Monkeytype-inspired Putonghua Pinyin typing practice app supporting Simplified and Traditional Chinese, tones, HSK filters, audio pronunciation, and mistake tracking." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #1e222a;
+      --surface: #161920;
+      --surface-2: #252b36;
+      --border: #2e3645;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-dim: rgba(56, 189, 248, 0.14);
+      --text: #e2e8f0;
+      --text-soft: #94a3b8;
+      --sub: #64748b;
+      --correct: #4ade80;
+      --correct-dim: rgba(74, 222, 128, 0.14);
+      --error: #f87171;
+      --error-dim: rgba(248, 113, 113, 0.14);
+      --hint: #fbbf24;
+      --hint-dim: rgba(251, 191, 36, 0.14);
+      --font-mono: 'Roboto Mono', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+      --font-sc: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-tc: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      --font-hanzi: var(--font-sc);
+      --radius: 10px;
+      --transition: 0.16s ease;
+    }
+
+    body[data-script="tc"] {
+      --font-hanzi: var(--font-tc);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    a {
+      color: var(--sub);
+      text-decoration: none;
+      transition: color var(--transition);
+    }
+
+    a:hover {
+      color: var(--accent);
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 28px 20px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      transition: opacity 0.25s ease;
+    }
+
+    body.typing-active .top-bar .nav-actions,
+    body.typing-active .config-bar,
+    body.typing-active .footer {
+      opacity: 0.25;
+    }
+
+    body.typing-active .top-bar .nav-actions:hover,
+    body.typing-active .config-bar:hover,
+    body.typing-active .footer:hover {
+      opacity: 1;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-dim);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 9px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .brand-name {
+      font-size: 1.32rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-name span {
+      color: var(--accent);
+    }
+
+    .brand-sub {
+      font-size: 0.68rem;
+      color: var(--sub);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.25s ease;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: var(--sub);
+      transition: color var(--transition), background var(--transition);
+      position: relative;
+    }
+
+    .nav-btn:hover,
+    .nav-btn.active {
+      color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .nav-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: var(--error-dim);
+      color: var(--error);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+
+    .badge.hidden {
+      display: none;
+    }
+
+    /* Config Pill Bar */
+    .config-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .config-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 12px;
+      transition: opacity 0.25s ease;
+      max-width: 100%;
+    }
+
+    .config-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .config-divider {
+      width: 2px;
+      height: 18px;
+      background: var(--surface-2);
+      border-radius: 2px;
+      margin: 0 8px;
+    }
+
+    .cfg-btn {
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      color: var(--sub);
+      transition: color var(--transition), background var(--transition);
+      white-space: nowrap;
+    }
+
+    .cfg-btn:hover {
+      color: var(--text);
+    }
+
+    .cfg-btn.active {
+      color: var(--accent);
+      background: var(--accent-dim);
+      font-weight: 500;
+    }
+
+    .cfg-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .config-group.hidden,
+    .config-divider.hidden {
+      display: none;
+    }
+
+    /* Main Workspace */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 8px 0 24px;
+    }
+
+    .practice-view.hidden,
+    .results-view.hidden {
+      display: none;
+    }
+
+    /* Live Metrics */
+    .metrics-bar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+      min-height: 36px;
+      padding: 0 4px;
+    }
+
+    .metrics-left {
+      display: flex;
+      align-items: baseline;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .live-stat {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .live-stat .val {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .live-stat .lbl {
+      font-size: 0.74rem;
+      color: var(--sub);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .session-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--sub);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .session-pill strong {
+      color: var(--text-soft);
+      font-weight: 500;
+    }
+
+    /* Typing Stage */
+    .typing-stage {
+      position: relative;
+      background: transparent;
+      border-radius: 14px;
+      padding: 18px 8px;
+      cursor: text;
+      outline: none;
+      user-select: none;
+    }
+
+    .typing-viewport {
+      height: 270px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .words-track {
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      column-gap: 22px;
+      row-gap: 22px;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      padding: 6px 4px;
+    }
+
+    .words-track.compact {
+      column-gap: 10px;
+      row-gap: 20px;
+    }
+
+    .typing-stage.blurred .typing-viewport {
+      filter: blur(4px);
+      opacity: 0.38;
+      transition: filter 0.18s ease, opacity 0.18s ease;
+    }
+
+    .focus-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      font-size: 0.95rem;
+      color: var(--text);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+
+    .focus-overlay svg {
+      width: 18px;
+      height: 18px;
+      color: var(--accent);
+    }
+
+    .typing-stage.blurred .focus-overlay {
+      opacity: 1;
+    }
+
+    #hidden-input {
+      position: fixed;
+      top: 0;
+      left: -9999px;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
+    }
+
+    /* Tokens */
+    .token {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 44px;
+      position: relative;
+      transition: opacity 0.15s ease;
+    }
+
+    .token.punct {
+      min-width: auto;
+      margin-left: -6px;
+      margin-right: 4px;
+      justify-content: flex-start;
+    }
+
+    .token.punct .hanzi {
+      color: var(--sub);
+    }
+
+    .token .hanzi {
+      font-family: var(--font-hanzi);
+      font-size: 2rem;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--text-soft);
+      letter-spacing: 0.04em;
+      transition: color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .token.active .hanzi {
+      color: var(--text);
+    }
+
+    .token.correct .hanzi {
+      color: var(--text);
+    }
+
+    .token.wrong .hanzi {
+      color: var(--text);
+    }
+
+    .token.hinted::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      right: -8px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--hint);
+      box-shadow: 0 0 6px rgba(251, 191, 36, 0.5);
+    }
+
+    .token.shake {
+      animation: shake 0.28s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      22% { transform: translateX(-6px); }
+      55% { transform: translateX(6px); }
+      82% { transform: translateX(-3px); }
+    }
+
+    .pinyin-slot {
+      margin-top: 5px;
+      min-height: 22px;
+      font-size: 0.92rem;
+      line-height: 1.2;
+      color: var(--sub);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .token.upcoming .pinyin-slot {
+      color: transparent;
+      border-bottom: 2px dotted rgba(100, 116, 139, 0.28);
+      min-width: 28px;
+      border-radius: 0;
+    }
+
+    .token.active .pinyin-slot {
+      color: var(--accent-hover);
+      background: var(--accent-dim);
+      border-bottom: 2px solid var(--accent);
+      min-width: 36px;
+      padding: 1px 8px;
+    }
+
+    .token.active.strict-error .pinyin-slot {
+      color: var(--error);
+      background: var(--error-dim);
+      border-bottom-color: var(--error);
+    }
+
+    .token.correct .pinyin-slot {
+      color: var(--correct);
+      font-weight: 500;
+    }
+
+    .token.wrong .pinyin-slot {
+      color: var(--error);
+      font-weight: 500;
+      text-decoration: underline wavy rgba(248, 113, 113, 0.55);
+      text-underline-offset: 3px;
+      cursor: help;
+    }
+
+    .caret {
+      display: inline-block;
+      width: 2px;
+      height: 1.05em;
+      background: var(--accent);
+      margin-left: 1px;
+      vertical-align: middle;
+      border-radius: 2px;
+      animation: blink 1s step-end infinite;
+    }
+
+    body.typing-active .caret {
+      animation: none;
+      opacity: 1;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    /* Hint / Answer Strip */
+    .hint-strip {
+      min-height: 52px;
+      margin: 6px 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      color: var(--text-soft);
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
+    }
+
+    .hint-strip.revealed {
+      background: var(--hint-dim);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: var(--text);
+    }
+
+    .hint-strip.meaning {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text-soft);
+    }
+
+    .hint-strip.notice {
+      background: var(--error-dim);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: var(--error);
+    }
+
+    .hint-content {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 14px;
+    }
+
+    .hint-hanzi {
+      font-family: var(--font-hanzi);
+      font-size: 1.08rem;
+      color: var(--hint);
+      font-weight: 700;
+    }
+
+    .hint-marked {
+      color: var(--accent-hover);
+      font-weight: 700;
+    }
+
+    .hint-num {
+      color: var(--sub);
+      font-size: 0.82rem;
+    }
+
+    .hint-meaning {
+      color: var(--text);
+    }
+
+    .hint-badge {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.2);
+      color: var(--hint);
+      font-weight: 700;
+    }
+
+    .hint-context {
+      width: 100%;
+      font-size: 0.78rem;
+      color: var(--sub);
+    }
+
+    /* Action Bar */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      transition: all var(--transition);
+    }
+
+    .action-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .action-btn:hover {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.45);
+      background: var(--surface-2);
+    }
+
+    .action-btn.primary {
+      background: var(--accent-dim);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--accent-hover);
+    }
+
+    .action-btn.primary:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .action-btn.hint-btn:hover {
+      color: var(--hint);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .action-group {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .action-group .action-btn {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .speed-btn {
+      padding: 9px 10px;
+      font-size: 0.76rem;
+      color: var(--sub);
+      border-left: 1px solid var(--border);
+      transition: color var(--transition), background var(--transition);
+    }
+
+    .speed-btn:hover {
+      color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .kbd {
+      font-size: 0.68rem;
+      color: var(--sub);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 46px 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .empty-state h3 {
+      font-size: 1.1rem;
+      color: var(--correct);
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      font-size: 0.85rem;
+      color: var(--text-soft);
+      margin-bottom: 18px;
+    }
+
+    /* Results View */
+    .results-view {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      animation: fadeUp 0.25s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .results-top {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .hero-stats {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+    }
+
+    .hero-stat .lbl {
+      font-size: 0.78rem;
+      color: var(--sub);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .hero-stat .val {
+      font-size: 2.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-stat.secondary .val {
+      font-size: 2rem;
+      color: var(--accent-hover);
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+    }
+
+    .chart-title {
+      font-size: 0.75rem;
+      color: var(--sub);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chart-legend {
+      display: inline-flex;
+      gap: 12px;
+      font-size: 0.72rem;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    #results-chart {
+      width: 100%;
+      height: 190px;
+      display: block;
+    }
+
+    .results-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+    }
+
+    .meta-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+
+    .meta-item .lbl {
+      font-size: 0.7rem;
+      color: var(--sub);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .meta-item .val {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text);
+      margin-top: 3px;
+    }
+
+    .meta-item .val.green { color: var(--correct); }
+    .meta-item .val.red { color: var(--error); }
+    .meta-item .val.amber { color: var(--hint); }
+
+    .results-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .review-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .review-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--text-soft);
+    }
+
+    .review-table-wrap {
+      overflow-x: auto;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      text-align: left;
+    }
+
+    table.data-table th {
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      color: var(--sub);
+      font-weight: 500;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.data-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(46, 54, 69, 0.55);
+      vertical-align: middle;
+    }
+
+    table.data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .cell-hanzi {
+      font-family: var(--font-hanzi);
+      font-size: 1.18rem;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .cell-wrong {
+      color: var(--error);
+    }
+
+    .cell-hint {
+      color: var(--hint);
+    }
+
+    .cell-correct {
+      color: var(--correct);
+      white-space: nowrap;
+    }
+
+    .cell-num {
+      color: var(--sub);
+      font-size: 0.74rem;
+      display: block;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      color: var(--sub);
+      transition: color var(--transition), background var(--transition);
+    }
+
+    .icon-btn:hover {
+      color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .icon-btn.danger:hover {
+      color: var(--error);
+      background: var(--error-dim);
+    }
+
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 16, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      animation: fadeIn 0.16s ease;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      max-height: 85vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(46, 54, 69, 0.55);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .setting-info h3 {
+      font-size: 0.88rem;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .setting-info p {
+      font-size: 0.74rem;
+      color: var(--sub);
+      line-height: 1.4;
+    }
+
+    .seg-control {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      color: var(--sub);
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: var(--text);
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #0b111a;
+      font-weight: 700;
+    }
+
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .shortcut-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.82rem;
+      padding: 8px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .shortcut-item .desc {
+      color: var(--text-soft);
+    }
+
+    .shortcut-item .keys {
+      display: inline-flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Footer */
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      font-size: 0.74rem;
+      color: var(--sub);
+      transition: opacity 0.25s ease;
+    }
+
+    .footer-shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Responsive */
+    @media (max-width: 780px) {
+      .app-shell {
+        padding: 16px 14px;
+      }
+
+      .top-bar {
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+
+      .nav-btn .nav-label {
+        display: none;
+      }
+
+      .config-divider {
+        display: none;
+      }
+
+      .token .hanzi {
+        font-size: 1.65rem;
+      }
+
+      .words-track {
+        column-gap: 14px;
+        row-gap: 16px;
+      }
+
+      .typing-viewport {
+        height: 245px;
+      }
+
+      .results-top {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-stats {
+        flex-direction: row;
+        justify-content: space-around;
+        flex-wrap: wrap;
+      }
+
+      .setting-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body data-script="sc">
+  <input
+    id="hidden-input"
+    type="text"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    aria-label="Pinyin typing input"
+  />
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand" id="brand-home" title="Restart practice">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01" />
+            <path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01" />
+            <path d="M7 15h10" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">Hauzi <span>Dazi</span></div>
+          <div class="brand-sub">Putonghua Pinyin</div>
+        </div>
+      </div>
+
+      <nav class="nav-actions" aria-label="Main navigation">
+        <button class="nav-btn active" id="nav-practice" type="button" title="Practice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 7 4 4 20 4 20 7" />
+            <line x1="9" y1="20" x2="15" y2="20" />
+            <line x1="12" y1="4" x2="12" y2="20" />
+          </svg>
+          <span class="nav-label">Practice</span>
+        </button>
+
+        <button class="nav-btn" id="nav-mistakes" type="button" title="Saved Mistakes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <span class="nav-label">Mistakes</span>
+          <span class="badge hidden" id="mistakes-badge">0</span>
+        </button>
+
+        <button class="nav-btn" id="nav-settings" type="button" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="nav-label">Settings</span>
+        </button>
+
+        <button class="nav-btn" id="nav-shortcuts" type="button" title="Keyboard Shortcuts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <span class="nav-label">Help</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Floating Config Pill Bar -->
+    <div class="config-wrap">
+      <div class="config-bar" role="toolbar" aria-label="Practice configuration">
+        <div class="config-group" id="mode-group">
+          <button class="cfg-btn active" data-mode="words" type="button">words</button>
+          <button class="cfg-btn" data-mode="phrases" type="button">phrases</button>
+          <button class="cfg-btn" data-mode="sentences" type="button">sentences</button>
+          <button class="cfg-btn" data-mode="paragraphs" type="button">paragraphs</button>
+          <button class="cfg-btn" data-mode="mistakes" type="button">mistakes</button>
+        </div>
+
+        <div class="config-divider"></div>
+
+        <div class="config-group" id="script-group">
+          <button class="cfg-btn active" data-script="sc" type="button">Simplified</button>
+          <button class="cfg-btn" data-script="tc" type="button">Traditional</button>
+        </div>
+
+        <div class="config-divider"></div>
+
+        <div class="config-group" id="tone-group">
+          <button class="cfg-btn active" data-tone="plain" type="button">no tones</button>
+          <button class="cfg-btn" data-tone="numbered" type="button">tones (1-5)</button>
+        </div>
+
+        <div class="config-divider" id="length-divider"></div>
+
+        <div class="config-group" id="length-group"></div>
+
+        <div class="config-divider" id="level-divider"></div>
+
+        <div class="config-group" id="level-group">
+          <button class="cfg-btn active" data-level="all" type="button">all</button>
+          <button class="cfg-btn" data-level="1-2" type="button">HSK 1-2</button>
+          <button class="cfg-btn" data-level="3-4" type="button">HSK 3-4</button>
+          <button class="cfg-btn" data-level="5-6" type="button">HSK 5-6</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Practice View -->
+      <section class="practice-view" id="practice-view">
+        <div class="metrics-bar">
+          <div class="metrics-left">
+            <div class="live-stat">
+              <span class="val" id="live-progress">0/25</span>
+              <span class="lbl">done</span>
+            </div>
+            <div class="live-stat">
+              <span class="val" id="live-wpm">0</span>
+              <span class="lbl">wpm</span>
+            </div>
+            <div class="live-stat">
+              <span class="val" id="live-cpm">0</span>
+              <span class="lbl">cpm</span>
+            </div>
+            <div class="live-stat">
+              <span class="val" id="live-acc">100%</span>
+              <span class="lbl">acc</span>
+            </div>
+          </div>
+          <div class="session-pill" id="session-pill">
+            <span>Tip:</span> <strong>use v for ü</strong>
+          </div>
+        </div>
+
+        <div class="typing-stage" id="typing-stage" tabindex="0">
+          <div class="typing-viewport" id="typing-viewport">
+            <div class="words-track" id="words-track"></div>
+          </div>
+          <div class="focus-overlay" id="focus-overlay">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>Click here or press any key to focus</span>
+          </div>
+        </div>
+
+        <div class="hint-strip" id="hint-strip" aria-live="polite"></div>
+
+        <div class="action-bar" id="action-bar">
+          <div class="action-group">
+            <button class="action-btn" id="btn-speak" type="button" title="Read current word aloud (Alt+A)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              <span>Read Aloud</span>
+              <span class="kbd">Alt+A</span>
+            </button>
+            <button class="speed-btn" id="btn-speed" type="button" title="Toggle speech speed">1.0x</button>
+          </div>
+
+          <button class="action-btn" id="btn-speak-sentence" type="button" title="Read full sentence aloud" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>Full Sentence</span>
+          </button>
+
+          <button class="action-btn hint-btn" id="btn-show-answer" type="button" title="Reveal Pinyin and meaning (Alt+S)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>Show Answer</span>
+            <span class="kbd">Alt+S</span>
+          </button>
+
+          <button class="action-btn" id="btn-restart" type="button" title="Restart test (Tab)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10" />
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+            <span>Restart</span>
+            <span class="kbd">Tab</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Results View -->
+      <section class="results-view hidden" id="results-view">
+        <div class="results-top">
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <div class="lbl">wpm</div>
+              <div class="val" id="res-wpm">0</div>
+            </div>
+            <div class="hero-stat">
+              <div class="lbl">acc</div>
+              <div class="val" id="res-acc">0%</div>
+            </div>
+            <div class="hero-stat secondary">
+              <div class="lbl">cpm</div>
+              <div class="val" id="res-cpm">0</div>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-title">
+              <span>Speed Over Time</span>
+              <span class="chart-legend">
+                <span><span class="legend-dot" style="background: var(--accent);"></span>WPM</span>
+                <span><span class="legend-dot" style="background: var(--error);"></span>Error</span>
+              </span>
+            </div>
+            <canvas id="results-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="results-meta" id="results-meta"></div>
+
+        <div class="results-actions">
+          <button class="action-btn primary" id="btn-next-test" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+            <span>Next Test</span>
+            <span class="kbd">Tab</span>
+          </button>
+
+          <button class="action-btn" id="btn-repeat-same" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 4 1 10 7 10" />
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+            </svg>
+            <span>Repeat Same</span>
+          </button>
+
+          <button class="action-btn" id="btn-practice-missed" type="button" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <span id="btn-practice-missed-label">Practice Missed Words</span>
+          </button>
+        </div>
+
+        <div class="review-card" id="review-card">
+          <div class="review-card-header">
+            <span id="review-title">Review</span>
+            <span id="review-subtitle">Hover or click speaker to hear Putonghua pronunciation</span>
+          </div>
+          <div class="review-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Chinese</th>
+                  <th>Your Input</th>
+                  <th>Correct Pinyin</th>
+                  <th>Meaning</th>
+                  <th>Listen</th>
+                </tr>
+              </thead>
+              <tbody id="review-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-shortcuts">
+        <span><span class="kbd">Space</span> submit word</span>
+        <span><span class="kbd">Tab</span> restart</span>
+        <span><span class="kbd">Alt+A</span> read aloud</span>
+        <span><span class="kbd">Alt+S</span> show answer</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/PHC1125/hauzi-dazi" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="settings-title">Settings</h2>
+        <button class="icon-btn" data-close-modal="modal-settings" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div class="setting-info">
+            <h3>Auto-Speak</h3>
+            <p>Automatically pronounce the word using browser Putonghua speech (zh-CN).</p>
+          </div>
+          <div class="seg-control" data-setting="autoSpeak">
+            <button class="seg-btn" data-value="off" type="button">Off</button>
+            <button class="seg-btn" data-value="after" type="button">After word</button>
+            <button class="seg-btn" data-value="before" type="button">Before word</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <h3>Speech Speed</h3>
+            <p>Adjust pronunciation speed for Read Aloud and Auto-Speak.</p>
+          </div>
+          <div class="seg-control" data-setting="speechRate">
+            <button class="seg-btn" data-value="0.7" type="button">0.7x Slow</button>
+            <button class="seg-btn" data-value="1.0" type="button">1.0x Normal</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <h3>English Meaning Peek</h3>
+            <p>Display English definitions without marking the word as hinted.</p>
+          </div>
+          <div class="seg-control" data-setting="meaningPeek">
+            <button class="seg-btn" data-value="off" type="button">Off</button>
+            <button class="seg-btn" data-value="after" type="button">After word</button>
+            <button class="seg-btn" data-value="always" type="button">Always</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <h3>Strict Mode</h3>
+            <p>When on, you must type the correct Pinyin before advancing to the next word.</p>
+          </div>
+          <div class="seg-control" data-setting="strictMode">
+            <button class="seg-btn" data-value="false" type="button">Off</button>
+            <button class="seg-btn" data-value="true" type="button">On</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <h3>Saved Mistakes Bank</h3>
+            <p>Clear all saved trouble words stored in this browser's local storage.</p>
+          </div>
+          <button class="action-btn" id="btn-clear-mistakes" type="button" style="color: var(--error); border-color: rgba(248, 113, 113, 0.35);">
+            Clear Mistakes
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mistakes Modal -->
+  <div class="modal-backdrop hidden" id="modal-mistakes" role="dialog" aria-modal="true" aria-labelledby="mistakes-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="mistakes-title">Saved Mistakes Bank</h2>
+        <button class="icon-btn" data-close-modal="modal-mistakes" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="mistakes-modal-body"></div>
+      <div class="modal-footer">
+        <button class="action-btn" data-close-modal="modal-mistakes" type="button">Close</button>
+        <button class="action-btn primary" id="btn-modal-practice-mistakes" type="button">Practice All Mistakes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortcuts Modal -->
+  <div class="modal-backdrop hidden" id="modal-shortcuts" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="shortcuts-title">Keyboard Shortcuts & Tips</h2>
+        <button class="icon-btn" data-close-modal="modal-shortcuts" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-grid">
+          <div class="shortcut-item">
+            <span class="desc">Submit current word and advance</span>
+            <span class="keys"><span class="kbd">Space</span><span class="kbd">Enter</span></span>
+          </div>
+          <div class="shortcut-item">
+            <span class="desc">Delete last typed character</span>
+            <span class="keys"><span class="kbd">Backspace</span></span>
+          </div>
+          <div class="shortcut-item">
+            <span class="desc">Read current Chinese word aloud</span>
+            <span class="keys"><span class="kbd">Alt</span>+<span class="kbd">A</span></span>
+          </div>
+          <div class="shortcut-item">
+            <span class="desc">Show Pinyin answer and meaning</span>
+            <span class="keys"><span class="kbd">Alt</span>+<span class="kbd">S</span></span>
+          </div>
+          <div class="shortcut-item">
+            <span class="desc">Restart session / start next test</span>
+            <span class="keys"><span class="kbd">Tab</span></span>
+          </div>
+          <div class="shortcut-item">
+            <span class="desc">Close open dialog</span>
+            <span class="keys"><span class="kbd">Esc</span></span>
+          </div>
+        </div>
+        <div style="font-size:0.78rem; color: var(--sub); line-height:1.55;">
+          <strong style="color:var(--text-soft);">Pinyin Input Tips:</strong><br />
+          • Type <code style="color:var(--accent-hover);">v</code> or <code style="color:var(--accent-hover);">u:</code> for <code style="color:var(--accent-hover);">ü</code> (e.g., <code style="color:var(--accent-hover);">lvse</code> for 绿色, <code style="color:var(--accent-hover);">nv3er2</code> for 女儿).<br />
+          • Both joined (<code style="color:var(--accent-hover);">nihao</code>) and spaced (<code style="color:var(--accent-hover);">ni hao</code>) input are accepted.<br />
+          • In <code style="color:var(--accent-hover);">tones (1-5)</code> mode, neutral tone syllables accept <code style="color:var(--accent-hover);">5</code>, <code style="color:var(--accent-hover);">0</code>, or no digit (e.g., <code style="color:var(--accent-hover);">dong1xi</code>, <code style="color:var(--accent-hover);">dong1xi5</code>, or <code style="color:var(--accent-hover);">dong1xi0</code>).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. CURATED PUTONGHUA DATASET
+         ===================================================================== */
+      const WORDS = [
+        // HSK 1-2 (45)
+        { sc: '你好', tc: '你好', marked: 'nǐ hǎo', plain: 'nihao', numbered: 'ni3hao3', meaning: 'hello', level: '1-2' },
+        { sc: '谢谢', tc: '謝謝', marked: 'xiè xie', plain: 'xiexie', numbered: 'xie4xie5', meaning: 'thank you', level: '1-2' },
+        { sc: '学习', tc: '學習', marked: 'xué xí', plain: 'xuexi', numbered: 'xue2xi2', meaning: 'to study; to learn', level: '1-2' },
+        { sc: '工作', tc: '工作', marked: 'gōng zuò', plain: 'gongzuo', numbered: 'gong1zuo4', meaning: 'work; job', level: '1-2' },
+        { sc: '朋友', tc: '朋友', marked: 'péng you', plain: 'pengyou', numbered: 'peng2you5', meaning: 'friend', level: '1-2' },
+        { sc: '时间', tc: '時間', marked: 'shí jiān', plain: 'shijian', numbered: 'shi2jian1', meaning: 'time', level: '1-2' },
+        { sc: '明天', tc: '明天', marked: 'míng tiān', plain: 'mingtian', numbered: 'ming2tian1', meaning: 'tomorrow', level: '1-2' },
+        { sc: '昨天', tc: '昨天', marked: 'zuó tiān', plain: 'zuotian', numbered: 'zuo2tian1', meaning: 'yesterday', level: '1-2' },
+        { sc: '今天', tc: '今天', marked: 'jīn tiān', plain: 'jintian', numbered: 'jin1tian1', meaning: 'today', level: '1-2' },
+        { sc: '老师', tc: '老師', marked: 'lǎo shī', plain: 'laoshi', numbered: 'lao3shi1', meaning: 'teacher', level: '1-2' },
+        { sc: '学生', tc: '學生', marked: 'xué sheng', plain: 'xuesheng', numbered: 'xue2sheng5', meaning: 'student', level: '1-2' },
+        { sc: '中国', tc: '中國', marked: 'Zhōng guó', plain: 'zhongguo', numbered: 'zhong1guo2', meaning: 'China', level: '1-2' },
+        { sc: '喜欢', tc: '喜歡', marked: 'xǐ huan', plain: 'xihuan', numbered: 'xi3huan5', meaning: 'to like', level: '1-2' },
+        { sc: '高兴', tc: '高興', marked: 'gāo xìng', plain: 'gaoxing', numbered: 'gao1xing4', meaning: 'happy; glad', level: '1-2' },
+        { sc: '喝茶', tc: '喝茶', marked: 'hē chá', plain: 'hecha', numbered: 'he1cha2', meaning: 'to drink tea', level: '1-2' },
+        { sc: '吃饭', tc: '吃飯', marked: 'chī fàn', plain: 'chifan', numbered: 'chi1fan4', meaning: 'to eat a meal', level: '1-2' },
+        { sc: '天气', tc: '天氣', marked: 'tiān qì', plain: 'tianqi', numbered: 'tian1qi4', meaning: 'weather', level: '1-2' },
+        { sc: '医院', tc: '醫院', marked: 'yī yuàn', plain: 'yiyuan', numbered: 'yi1yuan4', meaning: 'hospital', level: '1-2' },
+        { sc: '电影', tc: '電影', marked: 'diàn yǐng', plain: 'dianying', numbered: 'dian4ying3', meaning: 'movie', level: '1-2' },
+        { sc: '飞机', tc: '飛機', marked: 'fēi jī', plain: 'feiji', numbered: 'fei1ji1', meaning: 'airplane', level: '1-2' },
+        { sc: '火车', tc: '火車', marked: 'huǒ chē', plain: 'huoche', numbered: 'huo3che1', meaning: 'train', level: '1-2' },
+        { sc: '手机', tc: '手機', marked: 'shǒu jī', plain: 'shouji', numbered: 'shou3ji1', meaning: 'mobile phone', level: '1-2' },
+        { sc: '电脑', tc: '電腦', marked: 'diàn nǎo', plain: 'diannao', numbered: 'dian4nao3', meaning: 'computer', level: '1-2' },
+        { sc: '女儿', tc: '女兒', marked: 'nǚ ér', plain: 'nüer', numbered: 'nü3er2', meaning: 'daughter', level: '1-2' },
+        { sc: '旅游', tc: '旅遊', marked: 'lǚ yóu', plain: 'lüyou', numbered: 'lü3you2', meaning: 'to travel; tourism', level: '1-2' },
+        { sc: '准备', tc: '準備', marked: 'zhǔn bèi', plain: 'zhunbei', numbered: 'zhun3bei4', meaning: 'to prepare', level: '1-2' },
+        { sc: '觉得', tc: '覺得', marked: 'jué de', plain: 'juede', numbered: 'jue2de5', meaning: 'to feel; to think', level: '1-2' },
+        { sc: '知道', tc: '知道', marked: 'zhī dao', plain: 'zhidao', numbered: 'zhi1dao5', meaning: 'to know', level: '1-2' },
+        { sc: '希望', tc: '希望', marked: 'xī wàng', plain: 'xiwang', numbered: 'xi1wang4', meaning: 'to hope; wish', level: '1-2' },
+        { sc: '问题', tc: '問題', marked: 'wèn tí', plain: 'wenti', numbered: 'wen4ti2', meaning: 'question; problem', level: '1-2' },
+        { sc: '帮助', tc: '幫助', marked: 'bāng zhù', plain: 'bangzhu', numbered: 'bang1zhu4', meaning: 'to help', level: '1-2' },
+        { sc: '因为', tc: '因為', marked: 'yīn wèi', plain: 'yinwei', numbered: 'yin1wei4', meaning: 'because', level: '1-2' },
+        { sc: '所以', tc: '所以', marked: 'suǒ yǐ', plain: 'suoyi', numbered: 'suo3yi3', meaning: 'therefore; so', level: '1-2' },
+        { sc: '虽然', tc: '雖然', marked: 'suī rán', plain: 'suiran', numbered: 'sui1ran2', meaning: 'although', level: '1-2' },
+        { sc: '但是', tc: '但是', marked: 'dàn shì', plain: 'danshi', numbered: 'dan4shi4', meaning: 'but; however', level: '1-2' },
+        { sc: '已经', tc: '已經', marked: 'yǐ jīng', plain: 'yijing', numbered: 'yi3jing1', meaning: 'already', level: '1-2' },
+        { sc: '可能', tc: '可能', marked: 'kě néng', plain: 'keneng', numbered: 'ke3neng2', meaning: 'maybe; possible', level: '1-2' },
+        { sc: '非常', tc: '非常', marked: 'fēi cháng', plain: 'feichang', numbered: 'fei1chang2', meaning: 'very; extremely', level: '1-2' },
+        { sc: '便宜', tc: '便宜', marked: 'pián yi', plain: 'pianyi', numbered: 'pian2yi5', meaning: 'cheap; inexpensive', level: '1-2' },
+        { sc: '安静', tc: '安靜', marked: 'ān jìng', plain: 'anjing', numbered: 'an1jing4', meaning: 'quiet', level: '1-2' },
+        { sc: '运动', tc: '運動', marked: 'yùn dòng', plain: 'yundong', numbered: 'yun4dong4', meaning: 'sports; exercise', level: '1-2' },
+        { sc: '快乐', tc: '快樂', marked: 'kuài lè', plain: 'kuaile', numbered: 'kuai4le4', meaning: 'happy; joyful', level: '1-2' },
+        { sc: '东西', tc: '東西', marked: 'dōng xi', plain: 'dongxi', numbered: 'dong1xi5', meaning: 'thing; stuff', level: '1-2' },
+        { sc: '漂亮', tc: '漂亮', marked: 'piào liang', plain: 'piaoliang', numbered: 'piao4liang5', meaning: 'pretty; beautiful', level: '1-2' },
+        { sc: '休息', tc: '休息', marked: 'xiū xi', plain: 'xiuxi', numbered: 'xiu1xi5', meaning: 'to rest', level: '1-2' },
+
+        // HSK 3-4 (45)
+        { sc: '绿色', tc: '綠色', marked: 'lǜ sè', plain: 'lüse', numbered: 'lü4se4', meaning: 'green color', level: '3-4' },
+        { sc: '律师', tc: '律師', marked: 'lǜ shī', plain: 'lüshi', numbered: 'lü4shi1', meaning: 'lawyer', level: '3-4' },
+        { sc: '考虑', tc: '考慮', marked: 'kǎo lǜ', plain: 'kaolü', numbered: 'kao3lü4', meaning: 'to consider', level: '3-4' },
+        { sc: '继续', tc: '繼續', marked: 'jì xù', plain: 'jixu', numbered: 'ji4xu4', meaning: 'to continue', level: '3-4' },
+        { sc: '环境', tc: '環境', marked: 'huán jìng', plain: 'huanjing', numbered: 'huan2jing4', meaning: 'environment', level: '3-4' },
+        { sc: '文化', tc: '文化', marked: 'wén huà', plain: 'wenhua', numbered: 'wen2hua4', meaning: 'culture', level: '3-4' },
+        { sc: '经验', tc: '經驗', marked: 'jīng yàn', plain: 'jingyan', numbered: 'jing1yan4', meaning: 'experience', level: '3-4' },
+        { sc: '影响', tc: '影響', marked: 'yǐng xiǎng', plain: 'yingxiang', numbered: 'ying3xiang3', meaning: 'influence; effect', level: '3-4' },
+        { sc: '发展', tc: '發展', marked: 'fā zhǎn', plain: 'fazhan', numbered: 'fa1zhan3', meaning: 'development; to develop', level: '3-4' },
+        { sc: '解决', tc: '解決', marked: 'jiě jué', plain: 'jiejue', numbered: 'jie3jue2', meaning: 'to solve; to resolve', level: '3-4' },
+        { sc: '习惯', tc: '習慣', marked: 'xí guàn', plain: 'xiguan', numbered: 'xi2guan4', meaning: 'habit; to be used to', level: '3-4' },
+        { sc: '鼓励', tc: '鼓勵', marked: 'gǔ lì', plain: 'guli', numbered: 'gu3li4', meaning: 'to encourage', level: '3-4' },
+        { sc: '坚持', tc: '堅持', marked: 'jiān chí', plain: 'jianchi', numbered: 'jian1chi2', meaning: 'to persist; to stick to', level: '3-4' },
+        { sc: '认真', tc: '認真', marked: 'rèn zhēn', plain: 'renzhen', numbered: 'ren4zhen1', meaning: 'serious; earnest', level: '3-4' },
+        { sc: '耐心', tc: '耐心', marked: 'nài xīn', plain: 'naixin', numbered: 'nai4xin1', meaning: 'patient; patience', level: '3-4' },
+        { sc: '丰富', tc: '豐富', marked: 'fēng fù', plain: 'fengfu', numbered: 'feng1fu4', meaning: 'rich; abundant', level: '3-4' },
+        { sc: '精彩', tc: '精彩', marked: 'jīng cǎi', plain: 'jingcai', numbered: 'jing1cai3', meaning: 'wonderful; brilliant', level: '3-4' },
+        { sc: '负责', tc: '負責', marked: 'fù zé', plain: 'fuze', numbered: 'fu4ze2', meaning: 'responsible; in charge of', level: '3-4' },
+        { sc: '信任', tc: '信任', marked: 'xìn rèn', plain: 'xinren', numbered: 'xin4ren4', meaning: 'to trust; trust', level: '3-4' },
+        { sc: '交流', tc: '交流', marked: 'jiāo liú', plain: 'jiaoliu', numbered: 'jiao1liu2', meaning: 'to communicate; exchange', level: '3-4' },
+        { sc: '变化', tc: '變化', marked: 'biàn huà', plain: 'bianhua', numbered: 'bian4hua4', meaning: 'change', level: '3-4' },
+        { sc: '选择', tc: '選擇', marked: 'xuǎn zé', plain: 'xuanze', numbered: 'xuan3ze2', meaning: 'to choose; choice', level: '3-4' },
+        { sc: '机会', tc: '機會', marked: 'jī huì', plain: 'jihui', numbered: 'ji1hui4', meaning: 'opportunity', level: '3-4' },
+        { sc: '压力', tc: '壓力', marked: 'yā lì', plain: 'yali', numbered: 'ya1li4', meaning: 'pressure; stress', level: '3-4' },
+        { sc: '健康', tc: '健康', marked: 'jiàn kāng', plain: 'jiankang', numbered: 'jian4kang1', meaning: 'healthy; health', level: '3-4' },
+        { sc: '保护', tc: '保護', marked: 'bǎo hù', plain: 'baohu', numbered: 'bao3hu4', meaning: 'to protect', level: '3-4' },
+        { sc: '自然', tc: '自然', marked: 'zì rán', plain: 'ziran', numbered: 'zi4ran2', meaning: 'nature; natural', level: '3-4' },
+        { sc: '风景', tc: '風景', marked: 'fēng jǐng', plain: 'fengjing', numbered: 'feng1jing3', meaning: 'scenery; view', level: '3-4' },
+        { sc: '普通话', tc: '普通話', marked: 'pǔ tōng huà', plain: 'putonghua', numbered: 'pu3tong1hua4', meaning: 'Putonghua (Mandarin)', level: '3-4' },
+        { sc: '发音', tc: '發音', marked: 'fā yīn', plain: 'fayin', numbered: 'fa1yin1', meaning: 'pronunciation', level: '3-4' },
+        { sc: '标准', tc: '標準', marked: 'biāo zhǔn', plain: 'biaozhun', numbered: 'biao1zhun3', meaning: 'standard', level: '3-4' },
+        { sc: '练习', tc: '練習', marked: 'liàn xí', plain: 'lianxi', numbered: 'lian4xi2', meaning: 'to practice', level: '3-4' },
+        { sc: '进步', tc: '進步', marked: 'jìn bù', plain: 'jinbu', numbered: 'jin4bu4', meaning: 'progress; to improve', level: '3-4' },
+        { sc: '目标', tc: '目標', marked: 'mù biāo', plain: 'mubiao', numbered: 'mu4biao1', meaning: 'goal; target', level: '3-4' },
+        { sc: '成功', tc: '成功', marked: 'chéng gōng', plain: 'chenggong', numbered: 'cheng2gong1', meaning: 'success; to succeed', level: '3-4' },
+        { sc: '失败', tc: '失敗', marked: 'shī bài', plain: 'shibai', numbered: 'shi1bai4', meaning: 'failure; to fail', level: '3-4' },
+        { sc: '勇敢', tc: '勇敢', marked: 'yǒng gǎn', plain: 'yonggan', numbered: 'yong3gan3', meaning: 'brave; courageous', level: '3-4' },
+        { sc: '尊重', tc: '尊重', marked: 'zūn zhòng', plain: 'zunzhong', numbered: 'zun1zhong4', meaning: 'to respect', level: '3-4' },
+        { sc: '理解', tc: '理解', marked: 'lǐ jiě', plain: 'lijie', numbered: 'li3jie3', meaning: 'to understand', level: '3-4' },
+        { sc: '仔细', tc: '仔細', marked: 'zǐ xì', plain: 'zixi', numbered: 'zi3xi4', meaning: 'careful; attentive', level: '3-4' },
+        { sc: '清楚', tc: '清楚', marked: 'qīng chu', plain: 'qingchu', numbered: 'qing1chu5', meaning: 'clear', level: '3-4' },
+        { sc: '安排', tc: '安排', marked: 'ān pái', plain: 'anpai', numbered: 'an1pai2', meaning: 'to arrange; plan', level: '3-4' },
+        { sc: '计划', tc: '計劃', marked: 'jì huà', plain: 'jihua', numbered: 'ji4hua4', meaning: 'plan; to plan', level: '3-4' },
+        { sc: '总结', tc: '總結', marked: 'zǒng jié', plain: 'zongjie', numbered: 'zong3jie2', meaning: 'to summarize; summary', level: '3-4' },
+        { sc: '比较', tc: '比較', marked: 'bǐ jiào', plain: 'bijiao', numbered: 'bi3jiao4', meaning: 'to compare; relatively', level: '3-4' },
+
+        // HSK 5-6 (35)
+        { sc: '效率', tc: '效率', marked: 'xiào lǜ', plain: 'xiaolü', numbered: 'xiao4lü4', meaning: 'efficiency', level: '5-6' },
+        { sc: '逻辑', tc: '邏輯', marked: 'luó ji', plain: 'luoji', numbered: 'luo2ji5', meaning: 'logic', level: '5-6' },
+        { sc: '趋势', tc: '趨勢', marked: 'qū shì', plain: 'qushi', numbered: 'qu1shi4', meaning: 'trend', level: '5-6' },
+        { sc: '挑战', tc: '挑戰', marked: 'tiǎo zhàn', plain: 'tiaozhan', numbered: 'tiao3zhan4', meaning: 'challenge', level: '5-6' },
+        { sc: '灵感', tc: '靈感', marked: 'líng gǎn', plain: 'linggan', numbered: 'ling2gan3', meaning: 'inspiration', level: '5-6' },
+        { sc: '策略', tc: '策略', marked: 'cè lüè', plain: 'celüe', numbered: 'ce4lüe4', meaning: 'strategy', level: '5-6' },
+        { sc: '核心', tc: '核心', marked: 'hé xīn', plain: 'hexin', numbered: 'he2xin1', meaning: 'core; central', level: '5-6' },
+        { sc: '潜力', tc: '潛力', marked: 'qián lì', plain: 'qianli', numbered: 'qian2li4', meaning: 'potential', level: '5-6' },
+        { sc: '平衡', tc: '平衡', marked: 'píng héng', plain: 'pingheng', numbered: 'ping2heng2', meaning: 'balance', level: '5-6' },
+        { sc: '突破', tc: '突破', marked: 'tū pò', plain: 'tupo', numbered: 'tu1po4', meaning: 'breakthrough', level: '5-6' },
+        { sc: '创新', tc: '創新', marked: 'chuàng xīn', plain: 'chuangxin', numbered: 'chuang4xin1', meaning: 'innovation; to innovate', level: '5-6' },
+        { sc: '融合', tc: '融合', marked: 'róng hé', plain: 'ronghe', numbered: 'rong2he2', meaning: 'to blend; integration', level: '5-6' },
+        { sc: '协调', tc: '協調', marked: 'xié tiáo', plain: 'xietiao', numbered: 'xie2tiao2', meaning: 'to coordinate', level: '5-6' },
+        { sc: '敏锐', tc: '敏銳', marked: 'mǐn ruì', plain: 'minrui', numbered: 'min3rui4', meaning: 'keen; sharp', level: '5-6' },
+        { sc: '严谨', tc: '嚴謹', marked: 'yán jǐn', plain: 'yanjin', numbered: 'yan2jin3', meaning: 'rigorous; strict', level: '5-6' },
+        { sc: '谦虚', tc: '謙虛', marked: 'qiān xū', plain: 'qianxu', numbered: 'qian1xu1', meaning: 'modest; humble', level: '5-6' },
+        { sc: '豁达', tc: '豁達', marked: 'huò dá', plain: 'huoda', numbered: 'huo4da2', meaning: 'open-minded', level: '5-6' },
+        { sc: '珍惜', tc: '珍惜', marked: 'zhēn xī', plain: 'zhenxi', numbered: 'zhen1xi1', meaning: 'to cherish', level: '5-6' },
+        { sc: '衡量', tc: '衡量', marked: 'héng liáng', plain: 'hengliang', numbered: 'heng2liang2', meaning: 'to weigh; to measure', level: '5-6' },
+        { sc: '克服', tc: '克服', marked: 'kè fú', plain: 'kefu', numbered: 'ke4fu2', meaning: 'to overcome', level: '5-6' },
+        { sc: '承担', tc: '承擔', marked: 'chéng dān', plain: 'chengdan', numbered: 'cheng2dan1', meaning: 'to undertake; bear', level: '5-6' },
+        { sc: '探索', tc: '探索', marked: 'tàn suǒ', plain: 'tansuo', numbered: 'tan4suo3', meaning: 'to explore', level: '5-6' },
+        { sc: '领悟', tc: '領悟', marked: 'lǐng wù', plain: 'lingwu', numbered: 'ling3wu4', meaning: 'to comprehend; grasp', level: '5-6' },
+        { sc: '显著', tc: '顯著', marked: 'xiǎn zhù', plain: 'xianzhu', numbered: 'xian3zhu4', meaning: 'remarkable; notable', level: '5-6' },
+        { sc: '纯粹', tc: '純粹', marked: 'chún cuì', plain: 'chuncui', numbered: 'chun2cui4', meaning: 'pure; sheer', level: '5-6' },
+        { sc: '独特', tc: '獨特', marked: 'dú tè', plain: 'dute', numbered: 'du2te4', meaning: 'unique; distinctive', level: '5-6' },
+        { sc: '普遍', tc: '普遍', marked: 'pǔ biàn', plain: 'pubian', numbered: 'pu3bian4', meaning: 'universal; widespread', level: '5-6' },
+        { sc: '复杂', tc: '複雜', marked: 'fù zá', plain: 'fuza', numbered: 'fu4za2', meaning: 'complicated; complex', level: '5-6' },
+        { sc: '深刻', tc: '深刻', marked: 'shēn kè', plain: 'shenke', numbered: 'shen1ke4', meaning: 'profound; deep', level: '5-6' },
+        { sc: '灵活', tc: '靈活', marked: 'líng huó', plain: 'linghuo', numbered: 'ling2huo2', meaning: 'flexible; nimble', level: '5-6' },
+        { sc: '稳定', tc: '穩定', marked: 'wěn dìng', plain: 'wending', numbered: 'wen3ding4', meaning: 'stable; steady', level: '5-6' },
+        { sc: '独立', tc: '獨立', marked: 'dú lì', plain: 'duli', numbered: 'du2li4', meaning: 'independent', level: '5-6' },
+        { sc: '积极', tc: '積極', marked: 'jī jí', plain: 'jiji', numbered: 'ji1ji2', meaning: 'positive; proactive', level: '5-6' },
+        { sc: '客观', tc: '客觀', marked: 'kè guān', plain: 'keguan', numbered: 'ke4guan1', meaning: 'objective', level: '5-6' },
+        { sc: '真诚', tc: '真誠', marked: 'zhēn chéng', plain: 'zhencheng', numbered: 'zhen1cheng2', meaning: 'sincere; genuine', level: '5-6' }
+      ];
+
+      const PHRASES = [
+        // HSK 1-2 (12)
+        { sc: '不好意思', tc: '不好意思', marked: 'bù hǎo yì si', plain: 'buhaoyisi', numbered: 'bu4hao3yi4si5', meaning: 'excuse me; sorry', level: '1-2' },
+        { sc: '没关系', tc: '沒關係', marked: 'méi guān xi', plain: 'meiguanxi', numbered: 'mei2guan1xi5', meaning: 'no problem; it is okay', level: '1-2' },
+        { sc: '不客气', tc: '不客氣', marked: 'bù kè qi', plain: 'bukeqi', numbered: 'bu4ke4qi5', meaning: 'you are welcome', level: '1-2' },
+        { sc: '慢慢来', tc: '慢慢來', marked: 'màn màn lái', plain: 'manmanlai', numbered: 'man4man4lai2', meaning: 'take your time', level: '1-2' },
+        { sc: '一路平安', tc: '一路平安', marked: 'yī lù píng ān', plain: 'yilupingan', numbered: 'yi1lu4ping2an1', meaning: 'have a safe trip', level: '1-2' },
+        { sc: '越来越好', tc: '越來越好', marked: 'yuè lái yuè hǎo', plain: 'yuelaiyuehao', numbered: 'yue4lai2yue4hao3', meaning: 'getting better and better', level: '1-2' },
+        { sc: '差不多', tc: '差不多', marked: 'chà bu duō', plain: 'chabuduo', numbered: 'cha4bu5duo1', meaning: 'almost; more or less', level: '1-2' },
+        { sc: '不一定', tc: '不一定', marked: 'bù yī dìng', plain: 'buyiding', numbered: 'bu4yi1ding4', meaning: 'not necessarily', level: '1-2' },
+        { sc: '看起来', tc: '看起來', marked: 'kàn qǐ lái', plain: 'kanqilai', numbered: 'kan4qi3lai2', meaning: 'it looks like', level: '1-2' },
+        { sc: '加油努力', tc: '加油努力', marked: 'jiā yóu nǔ lì', plain: 'jiayounuli', numbered: 'jia1you2nu3li4', meaning: 'keep going and work hard', level: '1-2' },
+        { sc: '早点休息', tc: '早點休息', marked: 'zǎo diǎn xiū xi', plain: 'zaodianxiuxi', numbered: 'zao3dian3xiu1xi5', meaning: 'get some rest early', level: '1-2' },
+        { sc: '非常感谢', tc: '非常感謝', marked: 'fēi cháng gǎn xiè', plain: 'feichangganxie', numbered: 'fei1chang2gan3xie4', meaning: 'thank you very much', level: '1-2' },
+
+        // HSK 3-4 (22)
+        { sc: '说实话', tc: '說實話', marked: 'shuō shí huà', plain: 'shuoshihua', numbered: 'shuo1shi2hua4', meaning: 'to be honest', level: '3-4' },
+        { sc: '一般来说', tc: '一般來說', marked: 'yī bān lái shuō', plain: 'yibanlaishuo', numbered: 'yi1ban1lai2shuo1', meaning: 'generally speaking', level: '3-4' },
+        { sc: '换句话说', tc: '換句話說', marked: 'huàn jù huà shuō', plain: 'huanjuhuashuo', numbered: 'huan4ju4hua4shuo1', meaning: 'in other words', level: '3-4' },
+        { sc: '总而言之', tc: '總而言之', marked: 'zǒng ér yán zhī', plain: 'zongeryanzhi', numbered: 'zong3er2yan2zhi1', meaning: 'in short; all in all', level: '3-4' },
+        { sc: '顺便问一下', tc: '順便問一下', marked: 'shùn biàn wèn yī xià', plain: 'shunbianwenyixia', numbered: 'shun4bian4wen4yi1xia4', meaning: 'by the way, may I ask', level: '3-4' },
+        { sc: '难怪如此', tc: '難怪如此', marked: 'nán guài rú cǐ', plain: 'nanguairuci', numbered: 'nan2guai4ru2ci3', meaning: 'no wonder it is like this', level: '3-4' },
+        { sc: '马马虎虎', tc: '馬馬虎虎', marked: 'mǎ ma hū hū', plain: 'mamahuhu', numbered: 'ma3ma5hu1hu1', meaning: 'so-so; careless', level: '3-4' },
+        { sc: '一举两得', tc: '一舉兩得', marked: 'yī jǔ liǎng dé', plain: 'yijuliangde', numbered: 'yi1ju3liang3de2', meaning: 'kill two birds with one stone', level: '3-4' },
+        { sc: '半途而废', tc: '半途而廢', marked: 'bàn tú ér fèi', plain: 'bantuerfei', numbered: 'ban4tu2er2fei4', meaning: 'give up halfway', level: '3-4' },
+        { sc: '入乡随俗', tc: '入鄉隨俗', marked: 'rù xiāng suí sú', plain: 'ruxiangsuisu', numbered: 'ru4xiang1sui2su2', meaning: 'when in Rome, do as the Romans do', level: '3-4' },
+        { sc: '实事求是', tc: '實事求是', marked: 'shí shì qiú shì', plain: 'shishiqiushi', numbered: 'shi2shi4qiu2shi4', meaning: 'seek truth from facts', level: '3-4' },
+        { sc: '顺其自然', tc: '順其自然', marked: 'shùn qí zì rán', plain: 'shunqiziran', numbered: 'shun4qi2zi4ran2', meaning: 'let nature take its course', level: '3-4' },
+        { sc: '一目了然', tc: '一目了然', marked: 'yī mù liǎo rán', plain: 'yimuliaoran', numbered: 'yi1mu4liao3ran2', meaning: 'clear at a glance', level: '3-4' },
+        { sc: '自言自语', tc: '自言自語', marked: 'zì yán zì yǔ', plain: 'ziyanziyu', numbered: 'zi4yan2zi4yu3', meaning: 'talk to oneself', level: '3-4' },
+        { sc: '专心致志', tc: '專心致志', marked: 'zhuān xīn zhì zhì', plain: 'zhuanxinzhizhi', numbered: 'zhuan1xin1zhi4zhi4', meaning: 'with single-minded devotion', level: '3-4' },
+        { sc: '持之以恒', tc: '持之以恆', marked: 'chí zhī yǐ héng', plain: 'chizhiyiheng', numbered: 'chi2zhi1yi3heng2', meaning: 'persevere consistently', level: '3-4' },
+        { sc: '举一反三', tc: '舉一反三', marked: 'jǔ yī fǎn sān', plain: 'juyifansan', numbered: 'ju3yi1fan3san1', meaning: 'draw inferences from one example', level: '3-4' },
+        { sc: '脚踏实地', tc: '腳踏實地', marked: 'jiǎo tà shí dì', plain: 'jiaotashidi', numbered: 'jiao3ta4shi2di4', meaning: 'down-to-earth; practical', level: '3-4' },
+        { sc: '循序渐进', tc: '循序漸進', marked: 'xún xù jiàn jìn', plain: 'xunxujianjin', numbered: 'xun2xu4jian4jin4', meaning: 'progress step by step', level: '3-4' },
+        { sc: '事半功倍', tc: '事半功倍', marked: 'shì bàn gōng bèi', plain: 'shibangongbei', numbered: 'shi4ban4gong1bei4', meaning: 'get twice the result with half the effort', level: '3-4' },
+        { sc: '得心应手', tc: '得心應手', marked: 'dé xīn yìng shǒu', plain: 'dexinyingshou', numbered: 'de2xin1ying4shou3', meaning: 'effortless mastery; with ease', level: '3-4' },
+        { sc: '不约而同', tc: '不約而同', marked: 'bù yuē ér tóng', plain: 'buyueertong', numbered: 'bu4yue1er2tong2', meaning: 'do the same thing without prior agreement', level: '3-4' },
+
+        // HSK 5-6 (21)
+        { sc: '画蛇添足', tc: '畫蛇添足', marked: 'huà shé tiān zú', plain: 'huashetianzu', numbered: 'hua4she2tian1zu2', meaning: 'overdo something and ruin it', level: '5-6' },
+        { sc: '名副其实', tc: '名副其實', marked: 'míng fù qí shí', plain: 'mingfuqishi', numbered: 'ming2fu4qi2shi2', meaning: 'worthy of the name', level: '5-6' },
+        { sc: '井底之蛙', tc: '井底之蛙', marked: 'jǐng dǐ zhī wā', plain: 'jingdizhiwa', numbered: 'jing3di3zhi1wa1', meaning: 'person with a narrow outlook', level: '5-6' },
+        { sc: '雪中送炭', tc: '雪中送炭', marked: 'xuě zhōng sòng tàn', plain: 'xuezhongsongtan', numbered: 'xue3zhong1song4tan4', meaning: 'offer timely help in need', level: '5-6' },
+        { sc: '精益求精', tc: '精益求精', marked: 'jīng yì qiú jīng', plain: 'jingyiqiujing', numbered: 'jing1yi4qiu2jing1', meaning: 'strive for perfection', level: '5-6' },
+        { sc: '水落石出', tc: '水落石出', marked: 'shuǐ luò shí chū', plain: 'shuiluoshichu', numbered: 'shui3luo4shi2chu1', meaning: 'the truth comes to light', level: '5-6' },
+        { sc: '不知所措', tc: '不知所措', marked: 'bù zhī suǒ cuò', plain: 'buzhisuocuo', numbered: 'bu4zhi1suo3cuo4', meaning: 'at a loss what to do', level: '5-6' },
+        { sc: '恍然大悟', tc: '恍然大悟', marked: 'huǎng rán dà wù', plain: 'huangrandawu', numbered: 'huang3ran2da4wu4', meaning: 'suddenly see the light', level: '5-6' },
+        { sc: '集思广益', tc: '集思廣益', marked: 'jí sī guǎng yì', plain: 'jisiguangyi', numbered: 'ji2si1guang3yi4', meaning: 'pool everyone\'s wisdom', level: '5-6' },
+        { sc: '相辅相成', tc: '相輔相成', marked: 'xiāng fǔ xiāng chéng', plain: 'xiangfuxiangcheng', numbered: 'xiang1fu3xiang1cheng2', meaning: 'complement each other', level: '5-6' },
+        { sc: '潜移默化', tc: '潛移默化', marked: 'qián yí mò huà', plain: 'qianyimohua', numbered: 'qian2yi2mo4hua4', meaning: 'subtle, gradual influence', level: '5-6' },
+        { sc: '迎刃而解', tc: '迎刃而解', marked: 'yíng rèn ér jiě', plain: 'yingrenerjie', numbered: 'ying2ren4er2jie3', meaning: 'easily solved once the key is found', level: '5-6' },
+        { sc: '一帆风顺', tc: '一帆風順', marked: 'yī fān fēng shùn', plain: 'yifanfengshun', numbered: 'yi1fan1feng1shun4', meaning: 'smooth sailing', level: '5-6' },
+        { sc: '锦上添花', tc: '錦上添花', marked: 'jǐn shàng tiān huā', plain: 'jinshangtianhua', numbered: 'jin3shang4tian1hua1', meaning: 'add perfection to perfection', level: '5-6' },
+        { sc: '胸有成竹', tc: '胸有成竹', marked: 'xiōng yǒu chéng zhú', plain: 'xiongyouchengzhu', numbered: 'xiong1you3cheng2zhu2', meaning: 'have a well-thought-out plan', level: '5-6' },
+        { sc: '温故知新', tc: '溫故知新', marked: 'wēn gù zhī xīn', plain: 'wenguzhixin', numbered: 'wen1gu4zhi1xin1', meaning: 'review the old to learn the new', level: '5-6' },
+        { sc: '取长补短', tc: '取長補短', marked: 'qǔ cháng bǔ duǎn', plain: 'quchangbuduan', numbered: 'qu3chang2bu3duan3', meaning: 'learn from others\' strengths', level: '5-6' },
+        { sc: '豁然开朗', tc: '豁然開朗', marked: 'huò rán kāi lǎng', plain: 'huorankailang', numbered: 'huo4ran2kai1lang3', meaning: 'suddenly become clear and bright', level: '5-6' },
+        { sc: '事与愿违', tc: '事與願違', marked: 'shì yǔ yuàn wéi', plain: 'shiyuyuanwei', numbered: 'shi4yu3yuan4wei2', meaning: 'turn out contrary to one\'s wishes', level: '5-6' },
+        { sc: '心照不宣', tc: '心照不宣', marked: 'xīn zhào bù xuān', plain: 'xinzhaobuxuan', numbered: 'xin1zhao4bu4xuan1', meaning: 'tacit understanding', level: '5-6' },
+        { sc: '游刃有余', tc: '遊刃有餘', marked: 'yóu rèn yǒu yú', plain: 'yourenyouyu', numbered: 'you2ren4you3yu2', meaning: 'handle with ample skill and ease', level: '5-6' }
+      ];
+
+      // Tone-strip helper for clean plain Pinyin on tokenized words (preserves ü diaeresis U+0308)
+      function stripTones(str) {
+        return str
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300\u0301\u0304\u030c]/g, '')
+          .normalize('NFC')
+          .replace(/[^a-zü]/g, '');
+      }
+
+      const t = (sc, tc, marked, numbered, meaning) => ({
+        sc,
+        tc,
+        marked,
+        plain: stripTones(marked),
+        numbered,
+        meaning
+      });
+
+      const p = (punct) => ({ punct });
+
+      const SENTENCES = [
+        {
+          translation: 'I practice Putonghua Pinyin every morning.',
+          tokens: [
+            t('我', '我', 'wǒ', 'wo3', 'I'),
+            t('每天', '每天', 'měi tiān', 'mei3tian1', 'every day'),
+            t('早上', '早上', 'zǎo shang', 'zao3shang5', 'morning'),
+            t('练习', '練習', 'liàn xí', 'lian4xi2', 'practice'),
+            t('普通话', '普通話', 'pǔ tōng huà', 'pu3tong1hua4', 'Putonghua'),
+            t('拼音', '拼音', 'pīn yīn', 'pin1yin1', 'Pinyin'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'The weather today is really nice; let us go for a walk in the park.',
+          tokens: [
+            t('今天', '今天', 'jīn tiān', 'jin1tian1', 'today'),
+            t('天气', '天氣', 'tiān qì', 'tian1qi4', 'weather'),
+            t('真', '真', 'zhēn', 'zhen1', 'really'),
+            t('好', '好', 'hǎo', 'hao3', 'good'),
+            p('，'),
+            t('我们', '我們', 'wǒ men', 'wo3men5', 'we'),
+            t('去', '去', 'qù', 'qu4', 'go'),
+            t('公园', '公園', 'gōng yuán', 'gong1yuan2', 'park'),
+            t('散步', '散步', 'sàn bù', 'san4bu4', 'take a walk'),
+            t('吧', '吧', 'ba', 'ba5', 'suggestion particle'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'Excuse me, how do I get to the nearest subway station?',
+          tokens: [
+            t('请问', '請問', 'qǐng wèn', 'qing3wen4', 'excuse me'),
+            p('，'),
+            t('最近', '最近', 'zuì jìn', 'zui4jin4', 'nearest'),
+            t('的', '的', 'de', 'de5', 'possessive particle'),
+            t('地铁站', '地鐵站', 'dì tiě zhàn', 'di4tie3zhan4', 'subway station'),
+            t('怎么', '怎麼', 'zěn me', 'zen3me5', 'how'),
+            t('走', '走', 'zǒu', 'zou3', 'walk / go'),
+            p('？')
+          ]
+        },
+        {
+          translation: 'She speaks Chinese very fluently and with standard pronunciation.',
+          tokens: [
+            t('她', '她', 'tā', 'ta1', 'she'),
+            t('中文', '中文', 'Zhōng wén', 'zhong1wen2', 'Chinese'),
+            t('说', '說', 'shuō', 'shuo1', 'speaks'),
+            t('得', '得', 'de', 'de5', 'complement marker'),
+            t('很', '很', 'hěn', 'hen3', 'very'),
+            t('流利', '流利', 'liú lì', 'liu2li4', 'fluent'),
+            p('，'),
+            t('发音', '發音', 'fā yīn', 'fa1yin1', 'pronunciation'),
+            t('也', '也', 'yě', 'ye3', 'also'),
+            t('很', '很', 'hěn', 'hen3', 'very'),
+            t('标准', '標準', 'biāo zhǔn', 'biao1zhun3', 'standard'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'Waiter, please bring me a pot of hot green tea.',
+          tokens: [
+            t('服务员', '服務員', 'fú wù yuán', 'fu2wu4yuan2', 'waiter'),
+            p('，'),
+            t('请', '請', 'qǐng', 'qing3', 'please'),
+            t('给', '給', 'gěi', 'gei3', 'give / for'),
+            t('我', '我', 'wǒ', 'wo3', 'me'),
+            t('一壶', '一壺', 'yī hú', 'yi1hu2', 'a pot of'),
+            t('热', '熱', 'rè', 're4', 'hot'),
+            t('绿茶', '綠茶', 'lǜ chá', 'lü4cha2', 'green tea'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'Although learning tones takes time, keeping at it brings progress.',
+          tokens: [
+            t('虽然', '雖然', 'suī rán', 'sui1ran2', 'although'),
+            t('学', '學', 'xué', 'xue2', 'learning'),
+            t('声调', '聲調', 'shēng diào', 'sheng1diao4', 'tones'),
+            t('需要', '需要', 'xū yào', 'xu1yao4', 'needs'),
+            t('时间', '時間', 'shí jiān', 'shi2jian1', 'time'),
+            p('，'),
+            t('但是', '但是', 'dàn shì', 'dan4shi4', 'but'),
+            t('坚持', '堅持', 'jiān chí', 'jian1chi2', 'persist'),
+            t('就', '就', 'jiù', 'jiu4', 'then'),
+            t('能', '能', 'néng', 'neng2', 'can'),
+            t('进步', '進步', 'jìn bù', 'jin4bu4', 'improve'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'He still needs to finish this important project tonight.',
+          tokens: [
+            t('他', '他', 'tā', 'ta1', 'he'),
+            t('今晚', '今晚', 'jīn wǎn', 'jin1wan3', 'tonight'),
+            t('还', '還', 'hái', 'hai2', 'still'),
+            t('得', '得', 'děi', 'dei3', 'must'),
+            t('完成', '完成', 'wán chéng', 'wan2cheng2', 'complete'),
+            t('这个', '這個', 'zhè ge', 'zhe4ge5', 'this'),
+            t('重要', '重要', 'zhòng yào', 'zhong4yao4', 'important'),
+            t('项目', '項目', 'xiàng mù', 'xiang4mu4', 'project'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'My daughter loves listening to music and reading stories.',
+          tokens: [
+            t('我', '我', 'wǒ', 'wo3', 'my'),
+            t('女儿', '女兒', 'nǚ ér', 'nü3er2', 'daughter'),
+            t('喜欢', '喜歡', 'xǐ huan', 'xi3huan5', 'likes'),
+            t('听', '聽', 'tīng', 'ting1', 'listen to'),
+            t('音乐', '音樂', 'yīn yuè', 'yin1yue4', 'music'),
+            t('和', '和', 'hé', 'he2', 'and'),
+            t('读', '讀', 'dú', 'du2', 'read'),
+            t('故事', '故事', 'gù shi', 'gu4shi5', 'stories'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'Reading carefully helps us understand the whole article.',
+          tokens: [
+            t('认真', '認真', 'rèn zhēn', 'ren4zhen1', 'carefully'),
+            t('地', '地', 'de', 'de5', 'adverbial marker'),
+            t('阅读', '閱讀', 'yuè dú', 'yue4du2', 'read'),
+            t('可以', '可以', 'kě yǐ', 'ke3yi3', 'can'),
+            t('帮助', '幫助', 'bāng zhù', 'bang1zhu4', 'help'),
+            t('我们', '我們', 'wǒ men', 'wo3men5', 'us'),
+            t('理解', '理解', 'lǐ jiě', 'li3jie3', 'understand'),
+            t('文章', '文章', 'wén zhāng', 'wen2zhang1', 'article'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'The child fell asleep smiling peacefully on the sofa.',
+          tokens: [
+            t('孩子', '孩子', 'hái zi', 'hai2zi5', 'child'),
+            t('在', '在', 'zài', 'zai4', 'on / at'),
+            t('沙发', '沙發', 'shā fā', 'sha1fa1', 'sofa'),
+            t('上', '上', 'shàng', 'shang4', 'on top of'),
+            t('安静', '安靜', 'ān jìng', 'an1jing4', 'quiet'),
+            t('地', '地', 'de', 'de5', 'adverbial marker'),
+            t('睡着', '睡著', 'shuì zháo', 'shui4zhao2', 'fell asleep'),
+            t('了', '了', 'le', 'le5', 'completion particle'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'This restaurant serves delicious noodles at a very fair price.',
+          tokens: [
+            t('这家', '這家', 'zhè jiā', 'zhe4jia1', 'this'),
+            t('餐厅', '餐廳', 'cān tīng', 'can1ting1', 'restaurant'),
+            t('的', '的', 'de', 'de5', 'possessive particle'),
+            t('面条', '麵條', 'miàn tiáo', 'mian4tiao2', 'noodles'),
+            t('又', '又', 'yòu', 'you4', 'both'),
+            t('好吃', '好吃', 'hǎo chī', 'hao3chi1', 'delicious'),
+            t('又', '又', 'yòu', 'you4', 'and'),
+            t('便宜', '便宜', 'pián yi', 'pian2yi5', 'cheap'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'Remember to return the library book before Friday.',
+          tokens: [
+            t('别忘了', '別忘了', 'bié wàng le', 'bie2wang4le5', 'do not forget'),
+            t('在', '在', 'zài', 'zai4', 'before / at'),
+            t('星期五', '星期五', 'xīng qī wǔ', 'xing1qi1wu3', 'Friday'),
+            t('之前', '之前', 'zhī qián', 'zhi1qian2', 'before'),
+            t('还', '還', 'huán', 'huan2', 'return (something)'),
+            t('书', '書', 'shū', 'shu1', 'book'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'They are planning a long journey to Yunnan next month.',
+          tokens: [
+            t('他们', '他們', 'tā men', 'ta1men5', 'they'),
+            t('打算', '打算', 'dǎ suàn', 'da3suan4', 'plan to'),
+            t('下个月', '下個月', 'xià ge yuè', 'xia4ge5yue4', 'next month'),
+            t('去', '去', 'qù', 'qu4', 'go to'),
+            t('云南', '雲南', 'Yún nán', 'yun2nan2', 'Yunnan'),
+            t('旅行', '旅行', 'lǚ xíng', 'lü3xing2', 'travel'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'A good habit makes daily work much easier and faster.',
+          tokens: [
+            t('好', '好', 'hǎo', 'hao3', 'good'),
+            t('习惯', '習慣', 'xí guàn', 'xi2guan4', 'habit'),
+            t('让', '讓', 'ràng', 'rang4', 'makes / lets'),
+            t('工作', '工作', 'gōng zuò', 'gong1zuo4', 'work'),
+            t('效率', '效率', 'xiào lǜ', 'xiao4lü4', 'efficiency'),
+            t('越来越', '越來越', 'yuè lái yuè', 'yue4lai2yue4', 'more and more'),
+            t('高', '高', 'gāo', 'gao1', 'high'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'When you meet a problem, stay calm and think step by step.',
+          tokens: [
+            t('遇到', '遇到', 'yù dào', 'yu4dao4', 'encounter'),
+            t('困难', '困難', 'kùn nan', 'kun4nan5', 'difficulty'),
+            t('时', '時', 'shí', 'shi2', 'when'),
+            p('，'),
+            t('要', '要', 'yào', 'yao4', 'should'),
+            t('冷静', '冷靜', 'lěng jìng', 'leng3jing4', 'calm'),
+            t('思考', '思考', 'sī kǎo', 'si1kao3', 'think'),
+            t('解决办法', '解決辦法', 'jiě jué bàn fǎ', 'jie3jue2ban4fa3', 'solution'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'Everyone in the office agreed with his clear suggestion.',
+          tokens: [
+            t('办公室', '辦公室', 'bàn gōng shì', 'ban4gong1shi4', 'office'),
+            t('里', '裡', 'lǐ', 'li3', 'inside'),
+            t('的', '的', 'de', 'de5', 'possessive particle'),
+            t('人', '人', 'rén', 'ren2', 'people'),
+            t('都', '都', 'dōu', 'dou1', 'all'),
+            t('同意', '同意', 'tóng yì', 'tong2yi4', 'agreed with'),
+            t('他', '他', 'tā', 'ta1', 'his'),
+            t('的', '的', 'de', 'de5', 'possessive particle'),
+            t('建议', '建議', 'jiàn yì', 'jian4yi4', 'suggestion'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'I think learning a new language opens a window to the world.',
+          tokens: [
+            t('我', '我', 'wǒ', 'wo3', 'I'),
+            t('觉得', '覺得', 'jué de', 'jue2de5', 'feel / think'),
+            t('学习', '學習', 'xué xí', 'xue2xi2', 'learning'),
+            t('外语', '外語', 'wài yǔ', 'wai4yu3', 'foreign language'),
+            t('可以', '可以', 'kě yǐ', 'ke3yi3', 'can'),
+            t('认识', '認識', 'rèn shi', 'ren4shi5', 'get to know'),
+            t('更多', '更多', 'gèng duō', 'geng4duo1', 'more'),
+            t('文化', '文化', 'wén huà', 'wen2hua4', 'culture'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'Please slow down a little so I can hear every word clearly.',
+          tokens: [
+            t('请', '請', 'qǐng', 'qing3', 'please'),
+            t('说', '說', 'shuō', 'shuo1', 'speak'),
+            t('慢', '慢', 'màn', 'man4', 'slow'),
+            t('一点', '一點', 'yī diǎn', 'yi1dian3', 'a little'),
+            p('，'),
+            t('我', '我', 'wǒ', 'wo3', 'I'),
+            t('想', '想', 'xiǎng', 'xiang3', 'want to'),
+            t('听清楚', '聽清楚', 'tīng qīng chu', 'ting1qing1chu5', 'hear clearly'),
+            t('每个', '每個', 'měi ge', 'mei3ge5', 'every'),
+            t('字', '字', 'zì', 'zi4', 'character'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'I only bought two books and a pen at the bookstore.',
+          tokens: [
+            t('我', '我', 'wǒ', 'wo3', 'I'),
+            t('在', '在', 'zài', 'zai4', 'at'),
+            t('书店', '書店', 'shū diàn', 'shu1dian4', 'bookstore'),
+            t('只', '只', 'zhǐ', 'zhi3', 'only'),
+            t('买', '買', 'mǎi', 'mai3', 'bought'),
+            t('了', '了', 'le', 'le5', 'completion particle'),
+            t('两本', '兩本', 'liǎng běn', 'liang3ben3', 'two (books)'),
+            t('书', '書', 'shū', 'shu1', 'books'),
+            t('和', '和', 'hé', 'he2', 'and'),
+            t('一支', '一支', 'yī zhī', 'yi1zhi1', 'one (pen)'),
+            t('笔', '筆', 'bǐ', 'bi3', 'pen'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'The mountain road is very long, so bring enough water.',
+          tokens: [
+            t('山路', '山路', 'shān lù', 'shan1lu4', 'mountain road'),
+            t('很', '很', 'hěn', 'hen3', 'very'),
+            t('长', '長', 'cháng', 'chang2', 'long'),
+            p('，'),
+            t('记得', '記得', 'jì de', 'ji4de5', 'remember to'),
+            t('带', '帶', 'dài', 'dai4', 'bring'),
+            t('足够', '足夠', 'zú gòu', 'zu2gou4', 'enough'),
+            t('的', '的', 'de', 'de5', 'possessive particle'),
+            t('水', '水', 'shuǐ', 'shui3', 'water'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'Because it rained heavily, our flight was delayed for an hour.',
+          tokens: [
+            t('因为', '因為', 'yīn wèi', 'yin1wei4', 'because'),
+            t('下', '下', 'xià', 'xia4', 'fell'),
+            t('大雨', '大雨', 'dà yǔ', 'da4yu3', 'heavy rain'),
+            p('，'),
+            t('飞机', '飛機', 'fēi jī', 'fei1ji1', 'airplane'),
+            t('晚点', '晚點', 'wǎn diǎn', 'wan3dian3', 'delayed'),
+            t('了', '了', 'le', 'le5', 'completion particle'),
+            t('一个', '一個', 'yī ge', 'yi1ge5', 'one'),
+            t('小时', '小時', 'xiǎo shí', 'xiao3shi2', 'hour'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'Do not forget to check your email before heading home.',
+          tokens: [
+            t('回家', '回家', 'huí jiā', 'hui2jia1', 'go home'),
+            t('之前', '之前', 'zhī qián', 'zhi1qian2', 'before'),
+            p('，'),
+            t('请', '請', 'qǐng', 'qing3', 'please'),
+            t('再', '再', 'zài', 'zai4', 'again'),
+            t('检查', '檢查', 'jiǎn chá', 'jian3cha2', 'check'),
+            t('一次', '一次', 'yī cì', 'yi1ci4', 'once'),
+            t('邮件', '郵件', 'yóu jiàn', 'you2jian4', 'email'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'Listening to podcasts while commuting makes good use of time.',
+          tokens: [
+            t('坐', '坐', 'zuò', 'zuo4', 'take / ride'),
+            t('地铁', '地鐵', 'dì tiě', 'di4tie3', 'subway'),
+            t('的', '的', 'de', 'de5', 'possessive particle'),
+            t('时候', '時候', 'shí hou', 'shi2hou5', 'time'),
+            t('听', '聽', 'tīng', 'ting1', 'listen'),
+            t('播客', '播客', 'bō kè', 'bo1ke4', 'podcast'),
+            t('非常', '非常', 'fēi cháng', 'fei1chang2', 'very'),
+            t('方便', '方便', 'fāng biàn', 'fang1bian4', 'convenient'),
+            p('。')
+          ]
+        },
+        {
+          translation: 'The view from the top of the hill at sunset is unforgettable.',
+          tokens: [
+            t('傍晚', '傍晚', 'bàng wǎn', 'bang4wan3', 'dusk / evening'),
+            t('山顶', '山頂', 'shān dǐng', 'shan1ding3', 'mountaintop'),
+            t('的', '的', 'de', 'de5', 'possessive particle'),
+            t('风景', '風景', 'fēng jǐng', 'feng1jing3', 'scenery'),
+            t('美', '美', 'měi', 'mei3', 'beautiful'),
+            t('极了', '極了', 'jí le', 'ji2le5', 'extremely'),
+            p('！')
+          ]
+        }
+      ];
+
+      const PARAGRAPHS = [
+        {
+          title: 'Learning Putonghua Daily',
+          translation: 'I spend twenty minutes practicing Pinyin every day. At first, tones felt a bit hard, especially the second and third tones. Now I listen to recordings and repeat aloud, and my ear has become much sharper.',
+          tokens: [
+            t('我', '我', 'wǒ', 'wo3', 'I'),
+            t('每天', '每天', 'měi tiān', 'mei3tian1', 'every day'),
+            t('花', '花', 'huā', 'hua1', 'spend'),
+            t('二十分钟', '二十分鐘', 'èr shí fēn zhōng', 'er4shi2fen1zhong1', 'twenty minutes'),
+            t('练习', '練習', 'liàn xí', 'lian4xi2', 'practice'),
+            t('拼音', '拼音', 'pīn yīn', 'pin1yin1', 'Pinyin'),
+            p('。'),
+            t('一开始', '一開始', 'yī kāi shǐ', 'yi1kai1shi3', 'at first'),
+            p('，'),
+            t('声调', '聲調', 'shēng diào', 'sheng1diao4', 'tones'),
+            t('有点', '有點', 'yǒu diǎn', 'you3dian3', 'a bit'),
+            t('难', '難', 'nán', 'nan2', 'hard'),
+            p('，'),
+            t('特别', '特別', 'tè bié', 'te4bie2', 'especially'),
+            t('是', '是', 'shì', 'shi4', 'is'),
+            t('二声', '二聲', 'èr shēng', 'er4sheng1', 'second tone'),
+            t('和', '和', 'hé', 'he2', 'and'),
+            t('三声', '三聲', 'sān shēng', 'san1sheng1', 'third tone'),
+            p('。'),
+            t('现在', '現在', 'xiàn zài', 'xian4zai4', 'now'),
+            t('我', '我', 'wǒ', 'wo3', 'I'),
+            t('多听', '多聽', 'duō tīng', 'duo1ting1', 'listen more'),
+            t('多读', '多讀', 'duō dú', 'duo1du2', 'read more'),
+            p('，'),
+            t('已经', '已經', 'yǐ jīng', 'yi3jing1', 'already'),
+            t('进步', '進步', 'jìn bù', 'jin4bu4', 'improved'),
+            t('很', '很', 'hěn', 'hen3', 'very'),
+            t('多', '多', 'duō', 'duo1', 'much'),
+            t('了', '了', 'le', 'le5', 'particle'),
+            p('。')
+          ]
+        },
+        {
+          title: 'Morning Coffee Routine',
+          translation: 'Every morning after waking up, I open the window to let fresh air in. Then I brew a cup of hot coffee and sit by the desk to plan my day. A calm beginning always keeps me focused.',
+          tokens: [
+            t('每天', '每天', 'měi tiān', 'mei3tian1', 'every day'),
+            t('起床', '起床', 'qǐ chuáng', 'qi3chuang2', 'wake up'),
+            t('以后', '以後', 'yǐ hòu', 'yi3hou4', 'after'),
+            p('，'),
+            t('我', '我', 'wǒ', 'wo3', 'I'),
+            t('会', '會', 'huì', 'hui4', 'will'),
+            t('打开', '打開', 'dǎ kāi', 'da3kai1', 'open'),
+            t('窗户', '窗戶', 'chuāng hu', 'chuang1hu5', 'window'),
+            t('呼吸', '呼吸', 'hū xī', 'hu1xi1', 'breathe'),
+            t('新鲜', '新鮮', 'xīn xiān', 'xin1xian1', 'fresh'),
+            t('空气', '空氣', 'kōng qì', 'kong1qi4', 'air'),
+            p('。'),
+            t('接着', '接著', 'jiē zhe', 'jie1zhe5', 'next'),
+            t('我', '我', 'wǒ', 'wo3', 'I'),
+            t('冲', '沖', 'chōng', 'chong1', 'brew'),
+            t('一杯', '一杯', 'yī bēi', 'yi1bei1', 'a cup of'),
+            t('热', '熱', 'rè', 're4', 'hot'),
+            t('咖啡', '咖啡', 'kā fēi', 'ka1fei1', 'coffee'),
+            p('，'),
+            t('整理', '整理', 'zhěng lǐ', 'zheng3li3', 'organize'),
+            t('今天', '今天', 'jīn tiān', 'jin1tian1', 'today\'s'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('计划', '計劃', 'jì huà', 'ji4hua4', 'plan'),
+            p('。'),
+            t('安静', '安靜', 'ān jìng', 'an1jing4', 'calm'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('开始', '開始', 'kāi shǐ', 'kai1shi3', 'start'),
+            t('让', '讓', 'ràng', 'rang4', 'makes'),
+            t('我', '我', 'wǒ', 'wo3', 'me'),
+            t('更', '更', 'gèng', 'geng4', 'more'),
+            t('专注', '專注', 'zhuān zhù', 'zhuan1zhu4', 'focused'),
+            p('。')
+          ]
+        },
+        {
+          title: 'Taking High-Speed Rail',
+          translation: 'Traveling by high-speed rail in China is fast and comfortable. The stations are spacious and the signs are easy to follow. Outside the window, cities and green mountains glide by quickly.',
+          tokens: [
+            t('在', '在', 'zài', 'zai4', 'in'),
+            t('中国', '中國', 'Zhōng guó', 'zhong1guo2', 'China'),
+            t('坐', '坐', 'zuò', 'zuo4', 'take'),
+            t('高铁', '高鐵', 'gāo tiě', 'gao1tie3', 'high-speed rail'),
+            t('又', '又', 'yòu', 'you4', 'both'),
+            t('快', '快', 'kuài', 'kuai4', 'fast'),
+            t('又', '又', 'yòu', 'you4', 'and'),
+            t('舒服', '舒服', 'shū fu', 'shu1fu5', 'comfortable'),
+            p('。'),
+            t('车站', '車站', 'chē zhàn', 'che1zhan4', 'station'),
+            t('很', '很', 'hěn', 'hen3', 'very'),
+            t('大', '大', 'dà', 'da4', 'big'),
+            p('，'),
+            t('标志', '標誌', 'biāo zhì', 'biao1zhi4', 'signs'),
+            t('也', '也', 'yě', 'ye3', 'also'),
+            t('十分', '十分', 'shí fēn', 'shi2fen1', 'very'),
+            t('清楚', '清楚', 'qīng chu', 'qing1chu5', 'clear'),
+            p('。'),
+            t('窗外', '窗外', 'chuāng wài', 'chuang1wai4', 'outside the window'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('城市', '城市', 'chéng shì', 'cheng2shi4', 'cities'),
+            t('和', '和', 'hé', 'he2', 'and'),
+            t('青山', '青山', 'qīng shān', 'qing1shan1', 'green hills'),
+            t('飞快', '飛快', 'fēi kuài', 'fei1kuai4', 'rapidly'),
+            t('地', '地', 'de', 'de5', 'adverbial marker'),
+            t('向后', '向後', 'xiàng hòu', 'xiang4hou4', 'backward'),
+            t('移动', '移動', 'yí dòng', 'yi2dong4', 'move'),
+            p('。')
+          ]
+        },
+        {
+          title: 'Chinese Tea Culture',
+          translation: 'Drinking tea is an important part of Chinese life. Different seasons suit different kinds of tea, such as green tea in summer and warm oolong in winter. Sitting down with friends over tea brings everyone closer.',
+          tokens: [
+            t('喝茶', '喝茶', 'hē chá', 'he1cha2', 'drinking tea'),
+            t('是', '是', 'shì', 'shi4', 'is'),
+            t('中国', '中國', 'Zhōng guó', 'zhong1guo2', 'Chinese'),
+            t('文化', '文化', 'wén huà', 'wen2hua4', 'culture'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('一部分', '一部分', 'yī bù fen', 'yi1bu4fen5', 'part of'),
+            p('。'),
+            t('夏天', '夏天', 'xià tiān', 'xia4tian1', 'summer'),
+            t('适合', '適合', 'shì hé', 'shi4he2', 'suits'),
+            t('喝', '喝', 'hē', 'he1', 'drink'),
+            t('清爽', '清爽', 'qīng shuǎng', 'qing1shuang3', 'refreshing'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('绿茶', '綠茶', 'lǜ chá', 'lü4cha2', 'green tea'),
+            p('，'),
+            t('冬天', '冬天', 'dōng tiān', 'dong1tian1', 'winter'),
+            t('适合', '適合', 'shì hé', 'shi4he2', 'suits'),
+            t('喝', '喝', 'hē', 'he1', 'drink'),
+            t('暖胃', '暖胃', 'nuǎn wèi', 'nuan3wei4', 'warming'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('红茶', '紅茶', 'hóng chá', 'hong2cha2', 'black tea'),
+            p('。'),
+            t('和', '和', 'hé', 'he2', 'with'),
+            t('朋友', '朋友', 'péng you', 'peng2you5', 'friends'),
+            t('聊天', '聊天', 'liáo tiān', 'liao2tian1', 'chat'),
+            t('喝茶', '喝茶', 'hē chá', 'he1cha2', 'drink tea'),
+            t('非常', '非常', 'fēi cháng', 'fei1chang2', 'very'),
+            t('放松', '放鬆', 'fàng sōng', 'fang4song1', 'relaxing'),
+            p('。')
+          ]
+        },
+        {
+          title: 'Weekend Hiking',
+          translation: 'Whenever the weekend is sunny, my friends and I hike in the hills outside the city. The path is lined with tall trees and gentle streams. Reaching the summit makes all the tiredness disappear.',
+          tokens: [
+            t('只要', '只要', 'zhǐ yào', 'zhi3yao4', 'as long as'),
+            t('周末', '週末', 'zhōu mò', 'zhou1mo4', 'weekend'),
+            t('晴朗', '晴朗', 'qíng lǎng', 'qing2lang3', 'sunny'),
+            p('，'),
+            t('我', '我', 'wǒ', 'wo3', 'I'),
+            t('就', '就', 'jiù', 'jiu4', 'then'),
+            t('和', '和', 'hé', 'he2', 'with'),
+            t('朋友', '朋友', 'péng you', 'peng2you5', 'friends'),
+            t('去', '去', 'qù', 'qu4', 'go'),
+            t('郊外', '郊外', 'jiāo wài', 'jiao1wai4', 'outskirts'),
+            t('爬山', '爬山', 'pá shān', 'pa2shan1', 'hike'),
+            p('。'),
+            t('路边', '路邊', 'lù biān', 'lu4bian1', 'roadside'),
+            t('有', '有', 'yǒu', 'you3', 'has'),
+            t('高大', '高大', 'gāo dà', 'gao1da4', 'tall'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('树木', '樹木', 'shù mù', 'shu4mu4', 'trees'),
+            t('和', '和', 'hé', 'he2', 'and'),
+            t('清澈', '清澈', 'qīng chè', 'qing1che4', 'clear'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('小溪', '小溪', 'xiǎo xī', 'xiao3xi1', 'stream'),
+            p('。'),
+            t('走到', '走到', 'zǒu dào', 'zou3dao4', 'reach'),
+            t('山顶', '山頂', 'shān dǐng', 'shan1ding3', 'summit'),
+            t('时', '時', 'shí', 'shi2', 'when'),
+            p('，'),
+            t('所有', '所有', 'suǒ yǒu', 'suo3you3', 'all'),
+            t('疲劳', '疲勞', 'pí láo', 'pi2lao2', 'fatigue'),
+            t('都', '都', 'dōu', 'dou1', 'all'),
+            t('消失', '消失', 'xiāo shī', 'xiao1shi1', 'disappears'),
+            t('了', '了', 'le', 'le5', 'particle'),
+            p('。')
+          ]
+        },
+        {
+          title: 'Making Dumplings Together',
+          translation: 'During holidays, our whole family gathers in the kitchen to make dumplings. Some roll the dough while others add the filling and fold the edges. Even if the shapes are funny, they always taste wonderful.',
+          tokens: [
+            t('过节', '過節', 'guò jié', 'guo4jie2', 'celebrate holiday'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('时候', '時候', 'shí hou', 'shi2hou5', 'time'),
+            p('，'),
+            t('全家人', '全家人', 'quán jiā rén', 'quan2jia1ren2', 'whole family'),
+            t('喜欢', '喜歡', 'xǐ huan', 'xi3huan5', 'likes'),
+            t('一起', '一起', 'yī qǐ', 'yi1qi3', 'together'),
+            t('包', '包', 'bāo', 'bao1', 'wrap / make'),
+            t('饺子', '餃子', 'jiǎo zi', 'jiao3zi5', 'dumplings'),
+            p('。'),
+            t('大家', '大家', 'dà jiā', 'da4jia1', 'everyone'),
+            t('一边', '一邊', 'yī biān', 'yi1bian1', 'while'),
+            t('忙活', '忙活', 'máng huo', 'mang2huo5', 'busy working'),
+            t('一边', '一邊', 'yī biān', 'yi1bian1', 'while'),
+            t('说笑', '說笑', 'shuō xiào', 'shuo1xiao4', 'laugh and chat'),
+            p('。'),
+            t('虽然', '雖然', 'suī rán', 'sui1ran2', 'although'),
+            t('形状', '形狀', 'xíng zhuàng', 'xing2zhuang4', 'shapes'),
+            t('不同', '不同', 'bù tóng', 'bu4tong2', 'different'),
+            p('，'),
+            t('味道', '味道', 'wèi dào', 'wei4dao4', 'taste'),
+            t('却', '卻', 'què', 'que4', 'yet'),
+            t('格外', '格外', 'gé wài', 'ge2wai4', 'extra'),
+            t('香', '香', 'xiāng', 'xiang1', 'delicious'),
+            p('。')
+          ]
+        },
+        {
+          title: 'Visiting a Night Market',
+          translation: 'At dusk, the night market lights up and fills with lively voices. The air carries the aroma of grilled skewers, dumplings, and sweet fruit. Tasting local snacks is the best way to know a city.',
+          tokens: [
+            t('天黑', '天黑', 'tiān hēi', 'tian1hei1', 'dark'),
+            t('以后', '以後', 'yǐ hòu', 'yi3hou4', 'after'),
+            p('，'),
+            t('夜市', '夜市', 'yè shì', 'ye4shi4', 'night market'),
+            t('变得', '變得', 'biàn de', 'bian4de5', 'becomes'),
+            t('非常', '非常', 'fēi cháng', 'fei1chang2', 'very'),
+            t('热闹', '熱鬧', 'rè nao', 're4nao5', 'lively'),
+            p('。'),
+            t('空气', '空氣', 'kōng qì', 'kong1qi4', 'air'),
+            t('里', '裡', 'lǐ', 'li3', 'in'),
+            t('飘着', '飄著', 'piāo zhe', 'piao1zhe5', 'drifting with'),
+            t('各种', '各種', 'gè zhǒng', 'ge4zhong3', 'all kinds of'),
+            t('小吃', '小吃', 'xiǎo chī', 'xiao3chi1', 'snacks'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('香味', '香味', 'xiāng wèi', 'xiang1wei4', 'aroma'),
+            p('。'),
+            t('品尝', '品嚐', 'pǐn cháng', 'pin3chang2', 'tasting'),
+            t('当地', '當地', 'dāng dì', 'dang1di4', 'local'),
+            t('美食', '美食', 'měi shí', 'mei3shi2', 'delicacies'),
+            t('是', '是', 'shì', 'shi4', 'is'),
+            t('了解', '了解', 'liǎo jiě', 'liao3jie3', 'understanding'),
+            t('城市', '城市', 'chéng shì', 'cheng2shi4', 'city'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('好', '好', 'hǎo', 'hao3', 'good'),
+            t('方法', '方法', 'fāng fǎ', 'fang1fa3', 'way'),
+            p('。')
+          ]
+        },
+        {
+          title: 'The Habit of Reading',
+          translation: 'Reading a little before sleep is a wonderful habit. Quiet pages let you slow down after a busy day and discover new ideas. Over time, small daily efforts build deep understanding.',
+          tokens: [
+            t('睡前', '睡前', 'shuì qián', 'shui4qian2', 'before sleep'),
+            t('读', '讀', 'dú', 'du2', 'read'),
+            t('一会儿', '一會兒', 'yī huìr', 'yi1huir4', 'a while'),
+            t('书', '書', 'shū', 'shu1', 'book'),
+            t('是', '是', 'shì', 'shi4', 'is'),
+            t('一个', '一個', 'yī ge', 'yi1ge5', 'a'),
+            t('很', '很', 'hěn', 'hen3', 'very'),
+            t('好', '好', 'hǎo', 'hao3', 'good'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('习惯', '習慣', 'xí guàn', 'xi2guan4', 'habit'),
+            p('。'),
+            t('安静', '安靜', 'ān jìng', 'an1jing4', 'quiet'),
+            t('的', '的', 'de', 'de5', 'particle'),
+            t('文字', '文字', 'wén zì', 'wen2zi4', 'words'),
+            t('能', '能', 'néng', 'neng2', 'can'),
+            t('帮', '幫', 'bāng', 'bang1', 'help'),
+            t('我们', '我們', 'wǒ men', 'wo3men5', 'us'),
+            t('放下', '放下', 'fàng xià', 'fang4xia4', 'put down'),
+            t('忙碌', '忙碌', 'máng lù', 'mang2lu4', 'busy'),
+            t('与', '與', 'yǔ', 'yu3', 'and'),
+            t('焦虑', '焦慮', 'jiāo lǜ', 'jiao1lü4', 'anxiety'),
+            p('。'),
+            t('每天', '每天', 'měi tiān', 'mei3tian1', 'every day'),
+            t('坚持', '堅持', 'jiān chí', 'jian1chi2', 'keep up'),
+            p('，'),
+            t('收获', '收穫', 'shōu huò', 'shou1huo4', 'gains'),
+            t('一定', '一定', 'yī dìng', 'yi1ding4', 'definitely'),
+            t('很', '很', 'hěn', 'hen3', 'very'),
+            t('丰富', '豐富', 'fēng fù', 'feng1fu4', 'rich'),
+            p('。')
+          ]
+        }
+      ];
+
+      /* =====================================================================
+         2. PINYIN NORMALIZATION & MATCHING ENGINE (pure functions)
+         ===================================================================== */
+      function normalizePinyinText(raw) {
+        return String(raw || '')
+          .toLowerCase()
+          .trim()
+          .replace(/\s+/g, '')
+          .replace(/u:/g, 'ü')
+          .replace(/v/g, 'ü');
+      }
+
+      function splitNumberedSyllables(numbered) {
+        const clean = normalizePinyinText(numbered);
+        const matches = clean.match(/[a-zü]+[1-5]?/g);
+        return matches || [clean];
+      }
+
+      function checkPinyinMatch(userRaw, token, toneMode) {
+        const userNorm = normalizePinyinText(userRaw);
+        if (!userNorm) return false;
+
+        if (toneMode === 'numbered') {
+          const syllables = splitNumberedSyllables(token.numbered);
+          const pattern = '^' + syllables.map((syl) => {
+            if (/[1-4]$/.test(syl)) {
+              return syl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            }
+            const base = syl.replace(/[50]$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            return base + '(?:5|0)?';
+          }).join('') + '$';
+          return new RegExp(pattern).test(userNorm);
+        }
+
+        const expectedPlain = normalizePinyinText(token.plain);
+        return userNorm === expectedPlain;
+      }
+
+      /* =====================================================================
+         3. APP STATE & PERSISTENCE
+         ===================================================================== */
+      const STORAGE_KEY_SETTINGS = 'hauzi_dazi_settings_v1';
+      const STORAGE_KEY_MISTAKES = 'hauzi_dazi_mistakes_v1';
+
+      const DEFAULT_SETTINGS = {
+        mode: 'words',
+        script: 'sc',
+        toneMode: 'plain',
+        wordLength: 25,
+        sentLength: 3,
+        paraLength: 1,
+        level: 'all',
+        autoSpeak: 'off',
+        speechRate: 1.0,
+        meaningPeek: 'off',
+        strictMode: false
+      };
+
+      let settings = loadJSON(STORAGE_KEY_SETTINGS, DEFAULT_SETTINGS);
+      settings = { ...DEFAULT_SETTINGS, ...settings };
+      let mistakesBank = loadJSON(STORAGE_KEY_MISTAKES, {});
+
+      let session = null;
+      let lastSessionTemplate = null;
+      let sampleTimer = null;
+      let uiActiveTimer = null;
+      let noticeTimer = null;
+      let isStageFocused = true;
+      let availableVoices = [];
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+        } catch {
+          return JSON.parse(JSON.stringify(fallback));
+        }
+      }
+
+      function saveSettings() {
+        try { localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings)); } catch {}
+      }
+
+      function saveMistakes() {
+        try { localStorage.setItem(STORAGE_KEY_MISTAKES, JSON.stringify(mistakesBank)); } catch {}
+        updateMistakesBadge();
+      }
+
+      /* =====================================================================
+         4. DOM REFERENCES
+         ===================================================================== */
+      const els = {
+        body: document.body,
+        hiddenInput: document.getElementById('hidden-input'),
+        brandHome: document.getElementById('brand-home'),
+        navPractice: document.getElementById('nav-practice'),
+        navMistakes: document.getElementById('nav-mistakes'),
+        navSettings: document.getElementById('nav-settings'),
+        navShortcuts: document.getElementById('nav-shortcuts'),
+        mistakesBadge: document.getElementById('mistakes-badge'),
+        modeGroup: document.getElementById('mode-group'),
+        scriptGroup: document.getElementById('script-group'),
+        toneGroup: document.getElementById('tone-group'),
+        lengthGroup: document.getElementById('length-group'),
+        lengthDivider: document.getElementById('length-divider'),
+        levelGroup: document.getElementById('level-group'),
+        levelDivider: document.getElementById('level-divider'),
+        practiceView: document.getElementById('practice-view'),
+        resultsView: document.getElementById('results-view'),
+        liveProgress: document.getElementById('live-progress'),
+        liveWpm: document.getElementById('live-wpm'),
+        liveCpm: document.getElementById('live-cpm'),
+        liveAcc: document.getElementById('live-acc'),
+        sessionPill: document.getElementById('session-pill'),
+        typingStage: document.getElementById('typing-stage'),
+        typingViewport: document.getElementById('typing-viewport'),
+        wordsTrack: document.getElementById('words-track'),
+        hintStrip: document.getElementById('hint-strip'),
+        btnSpeak: document.getElementById('btn-speak'),
+        btnSpeed: document.getElementById('btn-speed'),
+        btnSpeakSentence: document.getElementById('btn-speak-sentence'),
+        btnShowAnswer: document.getElementById('btn-show-answer'),
+        btnRestart: document.getElementById('btn-restart'),
+        resWpm: document.getElementById('res-wpm'),
+        resAcc: document.getElementById('res-acc'),
+        resCpm: document.getElementById('res-cpm'),
+        resultsChart: document.getElementById('results-chart'),
+        resultsMeta: document.getElementById('results-meta'),
+        btnNextTest: document.getElementById('btn-next-test'),
+        btnRepeatSame: document.getElementById('btn-repeat-same'),
+        btnPracticeMissed: document.getElementById('btn-practice-missed'),
+        btnPracticeMissedLabel: document.getElementById('btn-practice-missed-label'),
+        reviewCard: document.getElementById('review-card'),
+        reviewTitle: document.getElementById('review-title'),
+        reviewSubtitle: document.getElementById('review-subtitle'),
+        reviewTbody: document.getElementById('review-tbody'),
+        modalSettings: document.getElementById('modal-settings'),
+        modalMistakes: document.getElementById('modal-mistakes'),
+        modalShortcuts: document.getElementById('modal-shortcuts'),
+        mistakesModalBody: document.getElementById('mistakes-modal-body'),
+        btnClearMistakes: document.getElementById('btn-clear-mistakes'),
+        btnModalPracticeMistakes: document.getElementById('btn-modal-practice-mistakes')
+      };
+
+      /* =====================================================================
+         5. WEB SPEECH API (zh-CN Putonghua)
+         ===================================================================== */
+      function initVoices() {
+        if (!('speechSynthesis' in window)) return;
+        const load = () => { availableVoices = window.speechSynthesis.getVoices() || []; };
+        load();
+        window.speechSynthesis.onvoiceschanged = load;
+      }
+
+      function pickMandarinVoice() {
+        if (!availableVoices.length && 'speechSynthesis' in window) {
+          availableVoices = window.speechSynthesis.getVoices() || [];
+        }
+        const preferred = availableVoices.find((v) =>
+          /^zh[-_](CN|SG|Hans)/i.test(v.lang) && /xiaoxiao|tingting|google|neural|natural|huihui|kangkang|yaoyao/i.test(v.name)
+        );
+        if (preferred) return preferred;
+        const zhCN = availableVoices.find((v) => /^zh[-_]CN/i.test(v.lang));
+        if (zhCN) return zhCN;
+        const anyZh = availableVoices.find((v) => /^zh/i.test(v.lang));
+        return anyZh || null;
+      }
+
+      function speakText(text) {
+        if (!text) return;
+        if (!('speechSynthesis' in window)) {
+          showNotice('Audio pronunciation is not supported in this browser.');
+          return;
+        }
+        const voice = pickMandarinVoice();
+        if (!voice && availableVoices.length > 0) {
+          showNotice('No Chinese (zh-CN) speech voice is installed on this device.');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-CN';
+          utter.rate = Number(settings.speechRate) || 1.0;
+          if (voice) utter.voice = voice;
+          utter.onerror = () => {
+            showNotice('Could not play Putonghua audio on this device.');
+          };
+          window.speechSynthesis.speak(utter);
+        } catch {
+          showNotice('Could not play Putonghua audio on this device.');
+        }
+      }
+
+      function showNotice(msg) {
+        clearTimeout(noticeTimer);
+        els.hintStrip.className = 'hint-strip notice';
+        els.hintStrip.textContent = msg;
+        noticeTimer = setTimeout(() => {
+          renderHintStrip();
+        }, 3200);
+      }
+
+      /* =====================================================================
+         6. SESSION GENERATION
+         ===================================================================== */
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function filterByLevel(list) {
+        if (settings.level === 'all') return list;
+        return list.filter((item) => item.level === settings.level);
+      }
+
+      function buildPromptTokens(mode, customItems = null) {
+        if (customItems && customItems.length) {
+          return customItems.map((it) => ({ ...it, status: 'upcoming', typed: '', hinted: false, hadError: false }));
+        }
+
+        if (mode === 'words') {
+          const pool = shuffle(filterByLevel(WORDS));
+          const count = Math.min(settings.wordLength, pool.length);
+          return pool.slice(0, count).map((it) => ({ ...it, status: 'upcoming', typed: '', hinted: false, hadError: false }));
+        }
+
+        if (mode === 'phrases') {
+          const pool = shuffle(filterByLevel(PHRASES));
+          const count = Math.min(settings.wordLength, pool.length);
+          return pool.slice(0, count).map((it) => ({ ...it, status: 'upcoming', typed: '', hinted: false, hadError: false }));
+        }
+
+        if (mode === 'mistakes') {
+          const saved = Object.values(mistakesBank).sort((a, b) => (b.count || 0) - (a.count || 0));
+          const count = Math.min(settings.wordLength, saved.length);
+          return shuffle(saved.slice(0, Math.max(count, saved.length))).slice(0, count).map((it) => ({
+            sc: it.sc,
+            tc: it.tc,
+            marked: it.marked,
+            plain: it.plain,
+            numbered: it.numbered,
+            meaning: it.meaning,
+            status: 'upcoming',
+            typed: '',
+            hinted: false,
+            hadError: false
+          }));
+        }
+
+        if (mode === 'sentences') {
+          const pool = shuffle(SENTENCES).slice(0, settings.sentLength);
+          const tokens = [];
+          pool.forEach((sent) => {
+            const fullTextSc = sent.tokens.map((x) => x.punct ? x.punct : x.sc).join('');
+            const fullTextTc = sent.tokens.map((x) => x.punct ? x.punct : x.tc).join('');
+            sent.tokens.forEach((tok) => {
+              if (tok.punct) {
+                tokens.push({ punct: tok.punct });
+              } else {
+                tokens.push({
+                  ...tok,
+                  contextSc: fullTextSc,
+                  contextTc: fullTextTc,
+                  contextEn: sent.translation,
+                  status: 'upcoming',
+                  typed: '',
+                  hinted: false,
+                  hadError: false
+                });
+              }
+            });
+          });
+          return tokens;
+        }
+
+        if (mode === 'paragraphs') {
+          const pool = shuffle(PARAGRAPHS).slice(0, settings.paraLength);
+          const tokens = [];
+          pool.forEach((para) => {
+            const fullTextSc = para.tokens.map((x) => x.punct ? x.punct : x.sc).join('');
+            const fullTextTc = para.tokens.map((x) => x.punct ? x.punct : x.tc).join('');
+            para.tokens.forEach((tok) => {
+              if (tok.punct) {
+                tokens.push({ punct: tok.punct });
+              } else {
+                tokens.push({
+                  ...tok,
+                  contextSc: fullTextSc,
+                  contextTc: fullTextTc,
+                  contextEn: para.translation,
+                  paraTitle: para.title,
+                  status: 'upcoming',
+                  typed: '',
+                  hinted: false,
+                  hadError: false
+                });
+              }
+            });
+          });
+          return tokens;
+        }
+
+        return [];
+      }
+
+      function firstPlayableIndex(tokens, from = 0) {
+        for (let i = from; i < tokens.length; i++) {
+          if (!tokens[i].punct) return i;
+        }
+        return -1;
+      }
+
+      function startNewSession(customItems = null, reuseTemplate = false) {
+        stopTimers();
+        clearTypingActive();
+        els.resultsView.classList.add('hidden');
+        els.practiceView.classList.remove('hidden');
+
+        let tokens;
+        if (reuseTemplate && lastSessionTemplate) {
+          tokens = lastSessionTemplate.map((tok) =>
+            tok.punct ? { ...tok } : { ...tok, status: 'upcoming', typed: '', hinted: false, hadError: false }
+          );
+        } else {
+          tokens = buildPromptTokens(settings.mode, customItems);
+          lastSessionTemplate = tokens.map((tok) => ({ ...tok }));
+        }
+
+        const totalWords = tokens.filter((tok) => !tok.punct).length;
+        const startIdx = firstPlayableIndex(tokens, 0);
+
+        session = {
+          mode: customItems ? 'missed-drill' : settings.mode,
+          tokens,
+          totalWords,
+          activeIdx: startIdx,
+          input: '',
+          startedAt: null,
+          endedAt: null,
+          completedWords: 0,
+          correctWords: 0,
+          wrongWords: 0,
+          hintedWords: 0,
+          correctChars: 0,
+          totalTypedChars: 0,
+          completedHanzi: 0,
+          lastCompletedToken: null,
+          answerRevealed: false,
+          samples: [],
+          secondErrors: 0,
+          strictShake: false
+        };
+
+        if (startIdx >= 0) {
+          tokens[startIdx].status = 'active';
+        }
+
+        els.hiddenInput.value = '';
+        updateConfigUI();
+        renderTypingStage();
+        renderHintStrip();
+        updateLiveMetrics();
+
+        if (totalWords > 0) {
+          focusInput();
+          if (settings.autoSpeak === 'before') {
+            const tok = getActiveToken();
+            if (tok) speakText(tok[settings.script]);
+          }
+        }
+      }
+
+      function getActiveToken() {
+        if (!session || session.activeIdx < 0 || session.activeIdx >= session.tokens.length) return null;
+        return session.tokens[session.activeIdx];
+      }
+
+      /* =====================================================================
+         7. RENDERING
+         ===================================================================== */
+      function updateConfigUI() {
+        els.body.dataset.script = settings.script;
+
+        els.modeGroup.querySelectorAll('.cfg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.mode === settings.mode);
+        });
+
+        els.scriptGroup.querySelectorAll('.cfg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.script === settings.script);
+        });
+
+        els.toneGroup.querySelectorAll('.cfg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tone === settings.toneMode);
+        });
+
+        const showLevels = settings.mode === 'words' || settings.mode === 'phrases';
+        els.levelGroup.classList.toggle('hidden', !showLevels);
+        els.levelDivider.classList.toggle('hidden', !showLevels);
+        els.levelGroup.querySelectorAll('.cfg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.level === settings.level);
+        });
+
+        // Dynamic length selector
+        let options = [];
+        let activeVal = 25;
+        if (settings.mode === 'words' || settings.mode === 'phrases' || settings.mode === 'mistakes') {
+          options = [10, 25, 50];
+          activeVal = settings.wordLength;
+        } else if (settings.mode === 'sentences') {
+          options = [1, 3, 5];
+          activeVal = settings.sentLength;
+        } else if (settings.mode === 'paragraphs') {
+          options = [1, 2, 3];
+          activeVal = settings.paraLength;
+        }
+
+        els.lengthGroup.innerHTML = options.map((n) =>
+          `<button class="cfg-btn ${n === activeVal ? 'active' : ''}" data-length="${n}" type="button">${n}</button>`
+        ).join('');
+
+        // Full sentence button only in sentence/paragraph modes
+        const isPassage = settings.mode === 'sentences' || settings.mode === 'paragraphs';
+        els.btnSpeakSentence.style.display = isPassage ? 'inline-flex' : 'none';
+        els.btnSpeed.textContent = Number(settings.speechRate) === 0.7 ? '0.7x' : '1.0x';
+
+        // Session tip pill
+        if (settings.toneMode === 'numbered') {
+          els.sessionPill.innerHTML = `<span>Tones:</span> <strong>1-5 · neutral 5/0 optional</strong>`;
+        } else {
+          els.sessionPill.innerHTML = `<span>Tip:</span> <strong>type v for ü · Space to submit</strong>`;
+        }
+
+        // Settings modal controls
+        document.querySelectorAll('.seg-control').forEach((ctrl) => {
+          const key = ctrl.dataset.setting;
+          const val = String(settings[key]);
+          ctrl.querySelectorAll('.seg-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.value === val);
+          });
+        });
+
+        updateMistakesBadge();
+      }
+
+      function updateMistakesBadge() {
+        const count = Object.keys(mistakesBank).length;
+        els.mistakesBadge.textContent = String(count);
+        els.mistakesBadge.classList.toggle('hidden', count === 0);
+      }
+
+      function renderTypingStage() {
+        if (!session || session.totalWords === 0) {
+          els.wordsTrack.innerHTML = '';
+          els.wordsTrack.style.transform = 'translateY(0px)';
+          els.typingViewport.innerHTML = `
+            <div class="empty-state">
+              <h3>No saved mistakes yet</h3>
+              <p>Nice work! Words you miss or reveal with Show Answer will automatically appear here for focused review.</p>
+              <button class="action-btn primary" id="btn-empty-back" type="button">Practice Words</button>
+            </div>
+          `;
+          const backBtn = document.getElementById('btn-empty-back');
+          if (backBtn) {
+            backBtn.addEventListener('click', () => {
+              settings.mode = 'words';
+              saveSettings();
+              startNewSession();
+            });
+          }
+          return;
+        }
+
+        // Ensure wordsTrack is inside viewport after an empty state
+        if (!els.typingViewport.contains(els.wordsTrack)) {
+          els.typingViewport.innerHTML = '';
+          els.typingViewport.appendChild(els.wordsTrack);
+        }
+
+        const isPassage = session.mode === 'sentences' || session.mode === 'paragraphs';
+        els.wordsTrack.classList.toggle('compact', isPassage);
+
+        const frag = document.createDocumentFragment();
+        session.tokens.forEach((tok, idx) => {
+          const el = document.createElement('div');
+          if (tok.punct) {
+            el.className = 'token punct';
+            const hz = document.createElement('span');
+            hz.className = 'hanzi';
+            hz.textContent = tok.punct;
+            const slot = document.createElement('span');
+            slot.className = 'pinyin-slot';
+            el.appendChild(hz);
+            el.appendChild(slot);
+            frag.appendChild(el);
+            return;
+          }
+
+          el.className = `token ${tok.status}`;
+          if (tok.hinted) el.classList.add('hinted');
+          el.dataset.idx = String(idx);
+
+          const hz = document.createElement('span');
+          hz.className = 'hanzi';
+          hz.textContent = tok[settings.script];
+
+          const slot = document.createElement('span');
+          slot.className = 'pinyin-slot';
+
+          if (tok.status === 'active') {
+            slot.textContent = session.input;
+            const caret = document.createElement('span');
+            caret.className = 'caret';
+            slot.appendChild(caret);
+          } else if (tok.status === 'correct') {
+            slot.textContent = tok.marked;
+            slot.title = `${tok.marked} (${tok.numbered}) — ${tok.meaning}`;
+          } else if (tok.status === 'wrong') {
+            slot.textContent = tok.typed || '—';
+            slot.title = `Expected: ${tok.marked} (${tok.numbered}) — ${tok.meaning}`;
+          }
+
+          el.appendChild(hz);
+          el.appendChild(slot);
+          frag.appendChild(el);
+        });
+
+        els.wordsTrack.innerHTML = '';
+        els.wordsTrack.appendChild(frag);
+        scrollToActiveLine();
+      }
+
+      function updateActiveTokenDOM() {
+        if (!session) return;
+        const activeEl = els.wordsTrack.querySelector(`.token[data-idx="${session.activeIdx}"]`);
+        if (!activeEl) return;
+        const slot = activeEl.querySelector('.pinyin-slot');
+        slot.textContent = session.input;
+        const caret = document.createElement('span');
+        caret.className = 'caret';
+        slot.appendChild(caret);
+        scrollToActiveLine();
+      }
+
+      function scrollToActiveLine() {
+        const activeEl = els.wordsTrack.querySelector(`.token[data-idx="${session?.activeIdx}"]`);
+        if (!activeEl) {
+          els.wordsTrack.style.transform = 'translateY(0px)';
+          return;
+        }
+        const trackTop = els.wordsTrack.offsetTop;
+        const elTop = activeEl.offsetTop - trackTop;
+        const rowHeight = activeEl.offsetHeight + 22;
+        if (elTop > rowHeight * 1.15) {
+          const offset = Math.max(0, elTop - rowHeight);
+          els.wordsTrack.style.transform = `translateY(-${offset}px)`;
+        } else {
+          els.wordsTrack.style.transform = 'translateY(0px)';
+        }
+      }
+
+      function renderHintStrip() {
+        if (!session || session.totalWords === 0) {
+          els.hintStrip.className = 'hint-strip';
+          els.hintStrip.innerHTML = '';
+          return;
+        }
+
+        const activeTok = getActiveToken();
+        if (session.answerRevealed && activeTok) {
+          els.hintStrip.className = 'hint-strip revealed';
+          els.hintStrip.innerHTML = `
+            <div class="hint-content">
+              <span class="hint-badge">Answer</span>
+              <span class="hint-hanzi">${escapeHtml(activeTok[settings.script])}</span>
+              <span class="hint-marked">${escapeHtml(activeTok.marked)}</span>
+              <span class="hint-num">(${escapeHtml(activeTok.numbered)})</span>
+              <span class="hint-meaning">${escapeHtml(activeTok.meaning)}</span>
+              ${activeTok.contextEn ? `<span class="hint-context">${escapeHtml(activeTok.contextEn)}</span>` : ''}
+            </div>
+          `;
+          return;
+        }
+
+        if (settings.meaningPeek === 'always' && activeTok) {
+          els.hintStrip.className = 'hint-strip meaning';
+          els.hintStrip.innerHTML = `
+            <div class="hint-content">
+              <span class="hint-meaning"><strong>Meaning:</strong> ${escapeHtml(activeTok.meaning)}</span>
+              ${activeTok.paraTitle ? `<span class="hint-num">(${escapeHtml(activeTok.paraTitle)})</span>` : ''}
+            </div>
+          `;
+          return;
+        }
+
+        if (settings.meaningPeek === 'after' && session.lastCompletedToken) {
+          const last = session.lastCompletedToken;
+          els.hintStrip.className = 'hint-strip meaning';
+          els.hintStrip.innerHTML = `
+            <div class="hint-content">
+              <span class="hint-hanzi" style="color: ${last.status === 'correct' ? 'var(--correct)' : 'var(--error)'}">${escapeHtml(last[settings.script])}</span>
+              <span class="hint-marked">${escapeHtml(last.marked)}</span>
+              <span class="hint-meaning">${escapeHtml(last.meaning)}</span>
+            </div>
+          `;
+          return;
+        }
+
+        if (activeTok && activeTok.paraTitle && session.completedWords === 0) {
+          els.hintStrip.className = 'hint-strip meaning';
+          els.hintStrip.innerHTML = `<div class="hint-content"><span>Topic: <strong>${escapeHtml(activeTok.paraTitle)}</strong></span></div>`;
+          return;
+        }
+
+        els.hintStrip.className = 'hint-strip';
+        els.hintStrip.innerHTML = '';
+      }
+
+      function computeStats() {
+        if (!session || !session.startedAt) {
+          return { wpm: 0, cpm: 0, acc: 100, elapsedSec: 0 };
+        }
+        const end = session.endedAt || Date.now();
+        const elapsedSec = Math.max(0.5, (end - session.startedAt) / 1000);
+        const minutes = elapsedSec / 60;
+        const wpm = Math.round((session.correctChars / 5) / minutes);
+        const cpm = Math.round(session.completedHanzi / minutes);
+        const acc = session.completedWords === 0
+          ? 100
+          : Math.round((session.correctWords / session.completedWords) * 100);
+        return { wpm, cpm, acc, elapsedSec };
+      }
+
+      function updateLiveMetrics() {
+        if (!session) return;
+        const stats = computeStats();
+        els.liveProgress.textContent = `${session.completedWords}/${session.totalWords}`;
+        els.liveWpm.textContent = String(stats.wpm);
+        els.liveCpm.textContent = String(stats.cpm);
+        els.liveAcc.textContent = `${stats.acc}%`;
+      }
+
+      /* =====================================================================
+         8. TYPING, SUBMISSION & MISTAKES BANK
+         ===================================================================== */
+      function ensureTimerStarted() {
+        if (!session || session.startedAt) return;
+        session.startedAt = Date.now();
+        sampleTimer = setInterval(() => {
+          if (!session || session.endedAt) return;
+          const stats = computeStats();
+          session.samples.push({
+            sec: Math.round(stats.elapsedSec),
+            wpm: stats.wpm,
+            errors: session.secondErrors
+          });
+          session.secondErrors = 0;
+          updateLiveMetrics();
+        }, 1000);
+      }
+
+      function stopTimers() {
+        if (sampleTimer) {
+          clearInterval(sampleTimer);
+          sampleTimer = null;
+        }
+        if (uiActiveTimer) {
+          clearTimeout(uiActiveTimer);
+          uiActiveTimer = null;
+        }
+      }
+
+      function pulseTypingActive() {
+        els.body.classList.add('typing-active');
+        clearTimeout(uiActiveTimer);
+        uiActiveTimer = setTimeout(() => {
+          els.body.classList.remove('typing-active');
+        }, 2500);
+      }
+
+      function clearTypingActive() {
+        clearTimeout(uiActiveTimer);
+        els.body.classList.remove('typing-active');
+      }
+
+      function recordMistake(tok) {
+        const key = tok.sc;
+        const prev = mistakesBank[key];
+        mistakesBank[key] = {
+          sc: tok.sc,
+          tc: tok.tc,
+          marked: tok.marked,
+          plain: tok.plain,
+          numbered: tok.numbered,
+          meaning: tok.meaning,
+          count: (prev?.count || 0) + 1,
+          lastSeen: Date.now()
+        };
+        saveMistakes();
+      }
+
+      function submitCurrentWord(allowEmpty = false) {
+        if (!session || session.endedAt) return;
+        const tok = getActiveToken();
+        if (!tok) return;
+
+        const raw = session.input.trim();
+        if (!raw && !allowEmpty) return;
+
+        ensureTimerStarted();
+        const isCorrect = raw ? checkPinyinMatch(raw, tok, settings.toneMode) : false;
+
+        if (settings.strictMode && !isCorrect) {
+          tok.hadError = true;
+          session.secondErrors += 1;
+          recordMistake(tok);
+          const activeEl = els.wordsTrack.querySelector(`.token[data-idx="${session.activeIdx}"]`);
+          if (activeEl) {
+            activeEl.classList.add('strict-error', 'shake');
+            setTimeout(() => activeEl.classList.remove('shake'), 320);
+          }
+          showNotice(`Try again — expected ${tok.marked} (${settings.toneMode === 'numbered' ? tok.numbered : tok.plain})`);
+          updateLiveMetrics();
+          return;
+        }
+
+        // Commit token
+        tok.typed = raw;
+        tok.status = isCorrect ? 'correct' : 'wrong';
+        session.completedWords += 1;
+        session.totalTypedChars += raw.length;
+        session.completedHanzi += tok.sc.length;
+        session.lastCompletedToken = tok;
+
+        if (isCorrect) {
+          if (!tok.hadError) session.correctWords += 1;
+          session.correctChars += normalizePinyinText(tok.plain).length;
+        } else {
+          session.wrongWords += 1;
+          session.secondErrors += 1;
+          recordMistake(tok);
+        }
+
+        if (tok.hinted) {
+          session.hintedWords += 1;
+        }
+
+        // Update DOM for submitted token in-place for zero flicker
+        const submittedEl = els.wordsTrack.querySelector(`.token[data-idx="${session.activeIdx}"]`);
+        if (submittedEl) {
+          submittedEl.classList.remove('active', 'strict-error');
+          submittedEl.classList.add(tok.status);
+          if (tok.hinted) submittedEl.classList.add('hinted');
+          const slot = submittedEl.querySelector('.pinyin-slot');
+          if (isCorrect) {
+            slot.textContent = tok.marked;
+            slot.title = `${tok.marked} (${tok.numbered}) — ${tok.meaning}`;
+          } else {
+            slot.textContent = raw || '—';
+            slot.title = `Expected: ${tok.marked} (${tok.numbered}) — ${tok.meaning}`;
+          }
+        }
+
+        if (settings.autoSpeak === 'after') {
+          speakText(tok[settings.script]);
+        }
+
+        // Move to next playable token
+        session.input = '';
+        els.hiddenInput.value = '';
+        session.answerRevealed = false;
+
+        const nextIdx = firstPlayableIndex(session.tokens, session.activeIdx + 1);
+        if (nextIdx === -1) {
+          finishSession();
+          return;
+        }
+
+        session.activeIdx = nextIdx;
+        session.tokens[nextIdx].status = 'active';
+        const nextEl = els.wordsTrack.querySelector(`.token[data-idx="${nextIdx}"]`);
+        if (nextEl) {
+          nextEl.classList.remove('upcoming');
+          nextEl.classList.add('active');
+          updateActiveTokenDOM();
+        }
+
+        if (settings.autoSpeak === 'before') {
+          speakText(session.tokens[nextIdx][settings.script]);
+        }
+
+        renderHintStrip();
+        updateLiveMetrics();
+      }
+
+      function revealAnswer() {
+        if (!session || session.endedAt) return;
+        const tok = getActiveToken();
+        if (!tok) return;
+        if (!tok.hinted) {
+          tok.hinted = true;
+          recordMistake(tok);
+          const activeEl = els.wordsTrack.querySelector(`.token[data-idx="${session.activeIdx}"]`);
+          if (activeEl) activeEl.classList.add('hinted');
+        }
+        session.answerRevealed = true;
+        renderHintStrip();
+        focusInput();
+      }
+
+      function finishSession() {
+        session.endedAt = Date.now();
+        stopTimers();
+        clearTypingActive();
+
+        const stats = computeStats();
+        session.samples.push({
+          sec: Math.max(1, Math.round(stats.elapsedSec)),
+          wpm: stats.wpm,
+          errors: session.secondErrors
+        });
+
+        els.practiceView.classList.add('hidden');
+        els.resultsView.classList.remove('hidden');
+
+        els.resWpm.textContent = String(stats.wpm);
+        els.resAcc.textContent = `${stats.acc}%`;
+        els.resCpm.textContent = String(stats.cpm);
+
+        const modeLabel = session.mode === 'missed-drill' ? 'missed drill' : session.mode;
+        const scriptLabel = settings.script === 'sc' ? 'Simplified' : 'Traditional';
+        const toneLabel = settings.toneMode === 'numbered' ? 'Tones (1-5)' : 'No tones';
+
+        els.resultsMeta.innerHTML = `
+          <div class="meta-item"><div class="lbl">Mode</div><div class="val">${escapeHtml(modeLabel)}</div></div>
+          <div class="meta-item"><div class="lbl">Script</div><div class="val">${escapeHtml(scriptLabel)}</div></div>
+          <div class="meta-item"><div class="lbl">Tone Mode</div><div class="val">${escapeHtml(toneLabel)}</div></div>
+          <div class="meta-item"><div class="lbl">Correct</div><div class="val green">${session.correctWords}</div></div>
+          <div class="meta-item"><div class="lbl">Wrong</div><div class="val red">${session.wrongWords}</div></div>
+          <div class="meta-item"><div class="lbl">Hinted</div><div class="val amber">${session.hintedWords}</div></div>
+          <div class="meta-item"><div class="lbl">Time</div><div class="val">${stats.elapsedSec.toFixed(1)}s</div></div>
+        `;
+
+        const playable = session.tokens.filter((tok) => !tok.punct);
+        const missed = playable.filter((tok) => tok.status === 'wrong' || tok.hinted || tok.hadError);
+
+        if (missed.length > 0) {
+          els.btnPracticeMissed.style.display = 'inline-flex';
+          els.btnPracticeMissedLabel.textContent = `Practice Missed (${missed.length})`;
+        } else {
+          els.btnPracticeMissed.style.display = 'none';
+        }
+
+        const displayRows = missed.length > 0 ? missed : playable;
+        els.reviewTitle.textContent = missed.length > 0
+          ? `Missed & Hinted Words (${missed.length})`
+          : `All Completed Words (${playable.length}) — Perfect Run!`;
+        els.reviewSubtitle.textContent = missed.length > 0
+          ? 'These words have been saved to your Mistakes Bank.'
+          : 'Great accuracy! Click any speaker icon to review pronunciation.';
+
+        els.reviewTbody.innerHTML = displayRows.map((tok, i) => {
+          const inputClass = tok.status === 'wrong' ? 'cell-wrong' : (tok.hinted ? 'cell-hint' : 'cell-correct');
+          const inputText = tok.typed || '—';
+          return `
+            <tr>
+              <td class="cell-hanzi">${escapeHtml(tok[settings.script])}</td>
+              <td class="${inputClass}">${escapeHtml(inputText)}${tok.hinted ? ' <span style="font-size:0.7rem;color:var(--hint);">(hint)</span>' : ''}</td>
+              <td class="cell-correct">${escapeHtml(tok.marked)}<span class="cell-num">${escapeHtml(tok.numbered)}</span></td>
+              <td style="color:var(--text-soft);">${escapeHtml(tok.meaning)}</td>
+              <td>
+                <button class="icon-btn" data-speak-text="${escapeHtml(tok[settings.script])}" type="button" title="Listen in Putonghua">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        drawResultsChart(session.samples);
+      }
+
+      /* =====================================================================
+         9. RESULTS CANVAS CHART
+         ===================================================================== */
+      function drawResultsChart(samples) {
+        const canvas = els.resultsChart;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const width = Math.max(260, rect.width || 600);
+        const height = Math.max(170, rect.height || 190);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        const pad = { top: 18, right: 18, bottom: 28, left: 38 };
+        const plotW = width - pad.left - pad.right;
+        const plotH = height - pad.top - pad.bottom;
+
+        const pts = samples.length >= 2 ? samples : [
+          { sec: 0, wpm: 0, errors: 0 },
+          samples[0] || { sec: 1, wpm: 0, errors: 0 }
+        ];
+
+        const maxWpm = Math.max(30, ...pts.map((d) => d.wpm)) * 1.18;
+        const gridSteps = 4;
+
+        ctx.font = '11px "Roboto Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i <= gridSteps; i++) {
+          const val = Math.round((maxWpm / gridSteps) * i);
+          const y = pad.top + plotH - (plotH / gridSteps) * i;
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.2)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(pad.left + plotW, y);
+          ctx.stroke();
+
+          ctx.fillStyle = '#64748b';
+          ctx.fillText(String(val), pad.left - 8, y);
+        }
+
+        const xFor = (i) => pad.left + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
+        const yFor = (wpm) => pad.top + plotH - (wpm / maxWpm) * plotH;
+
+        // X axis labels
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#64748b';
+        const tickCount = Math.min(pts.length, 6);
+        for (let i = 0; i < tickCount; i++) {
+          const idx = tickCount === 1 ? 0 : Math.round((i / (tickCount - 1)) * (pts.length - 1));
+          ctx.fillText(`${pts[idx].sec}s`, xFor(idx), pad.top + plotH + 8);
+        }
+
+        // Gradient fill
+        const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0.01)');
+
+        ctx.beginPath();
+        ctx.moveTo(xFor(0), pad.top + plotH);
+        pts.forEach((d, i) => ctx.lineTo(xFor(i), yFor(d.wpm)));
+        ctx.lineTo(xFor(pts.length - 1), pad.top + plotH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Main blue line
+        ctx.beginPath();
+        pts.forEach((d, i) => {
+          const x = xFor(i);
+          const y = yFor(d.wpm);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.4;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Data points & error markers
+        pts.forEach((d, i) => {
+          const x = xFor(i);
+          const y = yFor(d.wpm);
+          if (d.errors > 0) {
+            ctx.beginPath();
+            ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#f87171';
+            ctx.fill();
+            ctx.strokeStyle = '#161920';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        });
+      }
+
+      /* =====================================================================
+         10. MODALS
+         ===================================================================== */
+      function isAnyModalOpen() {
+        return !els.modalSettings.classList.contains('hidden') ||
+               !els.modalMistakes.classList.contains('hidden') ||
+               !els.modalShortcuts.classList.contains('hidden');
+      }
+
+      function openModal(id) {
+        closeAllModals();
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        if (id === 'modal-mistakes') renderMistakesModal();
+      }
+
+      function closeAllModals() {
+        els.modalSettings.classList.add('hidden');
+        els.modalMistakes.classList.add('hidden');
+        els.modalShortcuts.classList.add('hidden');
+      }
+
+      function renderMistakesModal() {
+        const list = Object.values(mistakesBank).sort((a, b) => (b.count || 0) - (a.count || 0));
+        els.btnModalPracticeMistakes.disabled = list.length === 0;
+        els.btnModalPracticeMistakes.style.opacity = list.length === 0 ? '0.4' : '1';
+
+        if (!list.length) {
+          els.mistakesModalBody.innerHTML = `
+            <div style="text-align:center; padding: 28px 10px; color: var(--sub); font-size:0.86rem;">
+              No saved mistakes yet. Any word you miss or reveal with <strong>Show Answer</strong> will be saved here.
+            </div>
+          `;
+          return;
+        }
+
+        els.mistakesModalBody.innerHTML = `
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Chinese</th>
+                  <th>Pinyin</th>
+                  <th>Meaning</th>
+                  <th>Misses</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map((it) => `
+                  <tr>
+                    <td class="cell-hanzi">${escapeHtml(it[settings.script])}</td>
+                    <td class="cell-correct">${escapeHtml(it.marked)}<span class="cell-num">${escapeHtml(it.numbered)}</span></td>
+                    <td style="color:var(--text-soft);">${escapeHtml(it.meaning)}</td>
+                    <td style="color:var(--error); font-weight:700;">${it.count || 1}</td>
+                    <td style="white-space:nowrap;">
+                      <button class="icon-btn" data-speak-text="${escapeHtml(it[settings.script])}" type="button" title="Listen">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                        </svg>
+                      </button>
+                      <button class="icon-btn danger" data-remove-mistake="${escapeHtml(it.sc)}" type="button" title="Remove from mistakes bank">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="3 6 5 6 21 6" />
+                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                          <path d="M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      /* =====================================================================
+         11. FOCUS & INPUT HANDLERS
+         ===================================================================== */
+      function focusInput() {
+        if (isAnyModalOpen() || !els.resultsView.classList.contains('hidden')) return;
+        els.hiddenInput.focus({ preventScroll: true });
+        isStageFocused = true;
+        els.typingStage.classList.remove('blurred');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function bindEvents() {
+        // Hidden input sync (works for both desktop & mobile virtual keyboards)
+        els.hiddenInput.addEventListener('input', () => {
+          if (!session || session.endedAt || session.totalWords === 0 || isAnyModalOpen()) {
+            els.hiddenInput.value = '';
+            return;
+          }
+          const val = els.hiddenInput.value;
+          if (val.endsWith(' ') && val.trim().length > 0) {
+            session.input = val.slice(0, -1);
+            els.hiddenInput.value = '';
+            submitCurrentWord(false);
+            return;
+          }
+          session.input = val.replace(/\s{2,}/g, ' ');
+          if (session.input.trim().length > 0) {
+            ensureTimerStarted();
+            pulseTypingActive();
+          }
+          updateActiveTokenDOM();
+          updateLiveMetrics();
+        });
+
+        els.hiddenInput.addEventListener('focus', () => {
+          isStageFocused = true;
+          els.typingStage.classList.remove('blurred');
+        });
+
+        els.hiddenInput.addEventListener('blur', () => {
+          setTimeout(() => {
+            if (document.activeElement !== els.hiddenInput &&
+                !isAnyModalOpen() &&
+                els.resultsView.classList.contains('hidden')) {
+              isStageFocused = false;
+              els.typingStage.classList.add('blurred');
+            }
+          }, 120);
+        });
+
+        els.typingStage.addEventListener('click', () => focusInput());
+
+        // Global shortcuts
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && isAnyModalOpen()) {
+            e.preventDefault();
+            closeAllModals();
+            focusInput();
+            return;
+          }
+
+          if (e.altKey && (e.key === 'a' || e.key === 'A')) {
+            e.preventDefault();
+            const tok = getActiveToken();
+            if (tok) speakText(tok[settings.script]);
+            return;
+          }
+
+          if (e.altKey && (e.key === 's' || e.key === 'S')) {
+            e.preventDefault();
+            revealAnswer();
+            return;
+          }
+
+          if (e.key === 'Tab' && !isAnyModalOpen()) {
+            e.preventDefault();
+            startNewSession();
+            return;
+          }
+
+          if (isAnyModalOpen()) return;
+
+          if (!els.resultsView.classList.contains('hidden')) return;
+
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            submitCurrentWord(true);
+            return;
+          }
+
+          if (e.key === ' ' && document.activeElement === els.hiddenInput) {
+            if (session && session.input.trim().length > 0) {
+              // Allow single space inside multi-syllable input OR submit immediately
+              // Submitting on Space gives authentic Monkeytype flow (users can type joined like 'nihao')
+              e.preventDefault();
+              submitCurrentWord(false);
+            } else {
+              e.preventDefault();
+            }
+            return;
+          }
+
+          // Refocus hidden input when user starts typing while stage is blurred
+          if (!isStageFocused && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
+            focusInput();
+          }
+        });
+
+        // Restore dimmed chrome when mouse moves
+        document.addEventListener('mousemove', () => {
+          if (els.body.classList.contains('typing-active')) {
+            els.body.classList.remove('typing-active');
+          }
+        }, { passive: true });
+
+        // Top nav
+        els.brandHome.addEventListener('click', () => startNewSession());
+        els.navPractice.addEventListener('click', () => {
+          closeAllModals();
+          if (!els.resultsView.classList.contains('hidden')) startNewSession();
+          else focusInput();
+        });
+        els.navMistakes.addEventListener('click', () => openModal('modal-mistakes'));
+        els.navSettings.addEventListener('click', () => openModal('modal-settings'));
+        els.navShortcuts.addEventListener('click', () => openModal('modal-shortcuts'));
+
+        // Config bar
+        els.modeGroup.addEventListener('click', (e) => {
+          const btn = e.target.closest('.cfg-btn');
+          if (!btn) return;
+          settings.mode = btn.dataset.mode;
+          saveSettings();
+          startNewSession();
+        });
+
+        els.scriptGroup.addEventListener('click', (e) => {
+          const btn = e.target.closest('.cfg-btn');
+          if (!btn) return;
+          settings.script = btn.dataset.script;
+          saveSettings();
+          updateConfigUI();
+          renderTypingStage();
+          renderHintStrip();
+          focusInput();
+        });
+
+        els.toneGroup.addEventListener('click', (e) => {
+          const btn = e.target.closest('.cfg-btn');
+          if (!btn) return;
+          settings.toneMode = btn.dataset.tone;
+          saveSettings();
+          updateConfigUI();
+          focusInput();
+        });
+
+        els.lengthGroup.addEventListener('click', (e) => {
+          const btn = e.target.closest('.cfg-btn');
+          if (!btn) return;
+          const val = Number(btn.dataset.length);
+          if (settings.mode === 'sentences') settings.sentLength = val;
+          else if (settings.mode === 'paragraphs') settings.paraLength = val;
+          else settings.wordLength = val;
+          saveSettings();
+          startNewSession();
+        });
+
+        els.levelGroup.addEventListener('click', (e) => {
+          const btn = e.target.closest('.cfg-btn');
+          if (!btn) return;
+          settings.level = btn.dataset.level;
+          saveSettings();
+          startNewSession();
+        });
+
+        // Action buttons
+        els.btnSpeak.addEventListener('click', () => {
+          const tok = getActiveToken();
+          if (tok) speakText(tok[settings.script]);
+          focusInput();
+        });
+
+        els.btnSpeed.addEventListener('click', () => {
+          settings.speechRate = Number(settings.speechRate) === 0.7 ? 1.0 : 0.7;
+          saveSettings();
+          updateConfigUI();
+          focusInput();
+        });
+
+        els.btnSpeakSentence.addEventListener('click', () => {
+          const tok = getActiveToken();
+          if (tok) {
+            const text = settings.script === 'sc' ? tok.contextSc : tok.contextTc;
+            speakText(text || tok[settings.script]);
+          }
+          focusInput();
+        });
+
+        els.btnShowAnswer.addEventListener('click', () => revealAnswer());
+        els.btnRestart.addEventListener('click', () => startNewSession());
+
+        // Results buttons
+        els.btnNextTest.addEventListener('click', () => startNewSession());
+        els.btnRepeatSame.addEventListener('click', () => startNewSession(null, true));
+        els.btnPracticeMissed.addEventListener('click', () => {
+          if (!session) return;
+          const missed = session.tokens.filter((tok) => !tok.punct && (tok.status === 'wrong' || tok.hinted || tok.hadError));
+          if (missed.length) startNewSession(missed);
+        });
+
+        // Settings segmented controls
+        document.querySelectorAll('.seg-control').forEach((ctrl) => {
+          ctrl.addEventListener('click', (e) => {
+            const btn = e.target.closest('.seg-btn');
+            if (!btn) return;
+            const key = ctrl.dataset.setting;
+            const rawVal = btn.dataset.value;
+            if (key === 'speechRate') settings[key] = Number(rawVal);
+            else if (key === 'strictMode') settings[key] = rawVal === 'true';
+            else settings[key] = rawVal;
+            saveSettings();
+            updateConfigUI();
+            renderHintStrip();
+          });
+        });
+
+        els.btnClearMistakes.addEventListener('click', () => {
+          if (Object.keys(mistakesBank).length === 0) return;
+          if (window.confirm('Clear all saved mistakes from this browser?')) {
+            mistakesBank = {};
+            saveMistakes();
+            if (settings.mode === 'mistakes') startNewSession();
+          }
+        });
+
+        els.btnModalPracticeMistakes.addEventListener('click', () => {
+          closeAllModals();
+          settings.mode = 'mistakes';
+          saveSettings();
+          startNewSession();
+        });
+
+        // Close modals on button or backdrop click
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            closeAllModals();
+            focusInput();
+          });
+        });
+
+        document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) {
+              closeAllModals();
+              focusInput();
+            }
+          });
+        });
+
+        // Delegated speaker & remove buttons in tables
+        document.addEventListener('click', (e) => {
+          const speakBtn = e.target.closest('[data-speak-text]');
+          if (speakBtn) {
+            speakText(speakBtn.dataset.speakText);
+            return;
+          }
+          const removeBtn = e.target.closest('[data-remove-mistake]');
+          if (removeBtn) {
+            delete mistakesBank[removeBtn.dataset.removeMistake];
+            saveMistakes();
+            renderMistakesModal();
+          }
+        });
+
+        // Redraw results chart on resize
+        window.addEventListener('resize', () => {
+          if (session && session.endedAt && !els.resultsView.classList.contains('hidden')) {
+            drawResultsChart(session.samples);
+          } else {
+            scrollToActiveLine();
+          }
+        });
+      }
+
+      /* =====================================================================
+         12. EXPOSE TEST HOOK (read-only helpers for automated verification)
+         ===================================================================== */
+      window.__HAUZI_DAZI__ = {
+        dataset: { WORDS, PHRASES, SENTENCES, PARAGRAPHS },
+        checkPinyinMatch,
+        normalizePinyinText,
+        getSession: () => session
+      };
+
+      /* =====================================================================
+         13. BOOT
+         ===================================================================== */
+      initVoices();
+      bindEvents();
+      startNewSession();
+    })();
+  </script>
+</body>
+</html>
