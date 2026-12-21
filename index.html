@@ -1280,6 +1280,7 @@
     <div class="config-wrap">
       <div class="config-bar" role="toolbar" aria-label="Practice configuration">
         <div class="config-group" id="mode-group">
+          <button class="cfg-btn" data-mode="characters" type="button">characters</button>
           <button class="cfg-btn active" data-mode="words" type="button">words</button>
           <button class="cfg-btn" data-mode="phrases" type="button">phrases</button>
           <button class="cfg-btn" data-mode="sentences" type="button">sentences</button>
@@ -1636,6 +1637,164 @@
       /* =====================================================================
          1. CURATED PUTONGHUA DATASET
          ===================================================================== */
+      const CHARACTERS = [
+        // HSK 1-2 (55)
+        { sc: '人', tc: '人', marked: 'rén', plain: 'ren', numbered: 'ren2', meaning: 'person; people', level: '1-2' },
+        { sc: '大', tc: '大', marked: 'dà', plain: 'da', numbered: 'da4', meaning: 'big; large', level: '1-2' },
+        { sc: '小', tc: '小', marked: 'xiǎo', plain: 'xiao', numbered: 'xiao3', meaning: 'small; little', level: '1-2' },
+        { sc: '上', tc: '上', marked: 'shàng', plain: 'shang', numbered: 'shang4', meaning: 'up; above', level: '1-2' },
+        { sc: '下', tc: '下', marked: 'xià', plain: 'xia', numbered: 'xia4', meaning: 'down; below', level: '1-2' },
+        { sc: '中', tc: '中', marked: 'zhōng', plain: 'zhong', numbered: 'zhong1', meaning: 'middle; center', level: '1-2' },
+        { sc: '日', tc: '日', marked: 'rì', plain: 'ri', numbered: 'ri4', meaning: 'sun; day', level: '1-2' },
+        { sc: '月', tc: '月', marked: 'yuè', plain: 'yue', numbered: 'yue4', meaning: 'moon; month', level: '1-2' },
+        { sc: '水', tc: '水', marked: 'shuǐ', plain: 'shui', numbered: 'shui3', meaning: 'water', level: '1-2' },
+        { sc: '火', tc: '火', marked: 'huǒ', plain: 'huo', numbered: 'huo3', meaning: 'fire', level: '1-2' },
+        { sc: '山', tc: '山', marked: 'shān', plain: 'shan', numbered: 'shan1', meaning: 'mountain', level: '1-2' },
+        { sc: '木', tc: '木', marked: 'mù', plain: 'mu', numbered: 'mu4', meaning: 'wood; tree', level: '1-2' },
+        { sc: '天', tc: '天', marked: 'tiān', plain: 'tian', numbered: 'tian1', meaning: 'sky; day', level: '1-2' },
+        { sc: '年', tc: '年', marked: 'nián', plain: 'nian', numbered: 'nian2', meaning: 'year', level: '1-2' },
+        { sc: '吃', tc: '吃', marked: 'chī', plain: 'chi', numbered: 'chi1', meaning: 'to eat', level: '1-2' },
+        { sc: '喝', tc: '喝', marked: 'hē', plain: 'he', numbered: 'he1', meaning: 'to drink', level: '1-2' },
+        { sc: '听', tc: '聽', marked: 'tīng', plain: 'ting', numbered: 'ting1', meaning: 'to listen', level: '1-2' },
+        { sc: '读', tc: '讀', marked: 'dú', plain: 'du', numbered: 'du2', meaning: 'to read', level: '1-2' },
+        { sc: '写', tc: '寫', marked: 'xiě', plain: 'xie', numbered: 'xie3', meaning: 'to write', level: '1-2' },
+        { sc: '爱', tc: '愛', marked: 'ài', plain: 'ai', numbered: 'ai4', meaning: 'love; to love', level: '1-2' },
+        { sc: '学', tc: '學', marked: 'xué', plain: 'xue', numbered: 'xue2', meaning: 'to study; learn', level: '1-2' },
+        { sc: '书', tc: '書', marked: 'shū', plain: 'shu', numbered: 'shu1', meaning: 'book', level: '1-2' },
+        { sc: '车', tc: '車', marked: 'chē', plain: 'che', numbered: 'che1', meaning: 'vehicle; car', level: '1-2' },
+        { sc: '狗', tc: '狗', marked: 'gǒu', plain: 'gou', numbered: 'gou3', meaning: 'dog', level: '1-2' },
+        { sc: '猫', tc: '貓', marked: 'māo', plain: 'mao', numbered: 'mao1', meaning: 'cat', level: '1-2' },
+        { sc: '鱼', tc: '魚', marked: 'yú', plain: 'yu', numbered: 'yu2', meaning: 'fish', level: '1-2' },
+        { sc: '鸟', tc: '鳥', marked: 'niǎo', plain: 'niao', numbered: 'niao3', meaning: 'bird', level: '1-2' },
+        { sc: '雨', tc: '雨', marked: 'yǔ', plain: 'yu', numbered: 'yu3', meaning: 'rain', level: '1-2' },
+        { sc: '风', tc: '風', marked: 'fēng', plain: 'feng', numbered: 'feng1', meaning: 'wind', level: '1-2' },
+        { sc: '雪', tc: '雪', marked: 'xuě', plain: 'xue', numbered: 'xue3', meaning: 'snow', level: '1-2' },
+        { sc: '花', tc: '花', marked: 'huā', plain: 'hua', numbered: 'hua1', meaning: 'flower', level: '1-2' },
+        { sc: '草', tc: '草', marked: 'cǎo', plain: 'cao', numbered: 'cao3', meaning: 'grass', level: '1-2' },
+        { sc: '门', tc: '門', marked: 'mén', plain: 'men', numbered: 'men2', meaning: 'door; gate', level: '1-2' },
+        { sc: '家', tc: '家', marked: 'jiā', plain: 'jia', numbered: 'jia1', meaning: 'home; family', level: '1-2' },
+        { sc: '钱', tc: '錢', marked: 'qián', plain: 'qian', numbered: 'qian2', meaning: 'money', level: '1-2' },
+        { sc: '饭', tc: '飯', marked: 'fàn', plain: 'fan', numbered: 'fan4', meaning: 'rice; meal', level: '1-2' },
+        { sc: '茶', tc: '茶', marked: 'chá', plain: 'cha', numbered: 'cha2', meaning: 'tea', level: '1-2' },
+        { sc: '菜', tc: '菜', marked: 'cài', plain: 'cai', numbered: 'cai4', meaning: 'dish; vegetable', level: '1-2' },
+        { sc: '路', tc: '路', marked: 'lù', plain: 'lu', numbered: 'lu4', meaning: 'road; path', level: '1-2' },
+        { sc: '字', tc: '字', marked: 'zì', plain: 'zi', numbered: 'zi4', meaning: 'character; word', level: '1-2' },
+        { sc: '纸', tc: '紙', marked: 'zhǐ', plain: 'zhi', numbered: 'zhi3', meaning: 'paper', level: '1-2' },
+        { sc: '笔', tc: '筆', marked: 'bǐ', plain: 'bi', numbered: 'bi3', meaning: 'pen; brush', level: '1-2' },
+        { sc: '桌', tc: '桌', marked: 'zhuō', plain: 'zhuo', numbered: 'zhuo1', meaning: 'table; desk', level: '1-2' },
+        { sc: '椅', tc: '椅', marked: 'yǐ', plain: 'yi', numbered: 'yi3', meaning: 'chair', level: '1-2' },
+        { sc: '心', tc: '心', marked: 'xīn', plain: 'xin', numbered: 'xin1', meaning: 'heart; mind', level: '1-2' },
+        { sc: '手', tc: '手', marked: 'shǒu', plain: 'shou', numbered: 'shou3', meaning: 'hand', level: '1-2' },
+        { sc: '眼', tc: '眼', marked: 'yǎn', plain: 'yan', numbered: 'yan3', meaning: 'eye', level: '1-2' },
+        { sc: '口', tc: '口', marked: 'kǒu', plain: 'kou', numbered: 'kou3', meaning: 'mouth', level: '1-2' },
+        { sc: '耳', tc: '耳', marked: 'ěr', plain: 'er', numbered: 'er3', meaning: 'ear', level: '1-2' },
+        { sc: '女', tc: '女', marked: 'nǚ', plain: 'nü', numbered: 'nü3', meaning: 'female; woman', level: '1-2' },
+        { sc: '男', tc: '男', marked: 'nán', plain: 'nan', numbered: 'nan2', meaning: 'male; man', level: '1-2' },
+        { sc: '老', tc: '老', marked: 'lǎo', plain: 'lao', numbered: 'lao3', meaning: 'old', level: '1-2' },
+        { sc: '新', tc: '新', marked: 'xīn', plain: 'xin', numbered: 'xin1', meaning: 'new', level: '1-2' },
+        { sc: '冷', tc: '冷', marked: 'lěng', plain: 'leng', numbered: 'leng3', meaning: 'cold', level: '1-2' },
+        { sc: '热', tc: '熱', marked: 'rè', plain: 're', numbered: 're4', meaning: 'hot', level: '1-2' },
+
+        // HSK 3-4 (50)
+        { sc: '绿', tc: '綠', marked: 'lǜ', plain: 'lü', numbered: 'lü4', meaning: 'green', level: '3-4' },
+        { sc: '旅', tc: '旅', marked: 'lǚ', plain: 'lü', numbered: 'lü3', meaning: 'travel; journey', level: '3-4' },
+        { sc: '律', tc: '律', marked: 'lǜ', plain: 'lü', numbered: 'lü4', meaning: 'law; rule', level: '3-4' },
+        { sc: '声', tc: '聲', marked: 'shēng', plain: 'sheng', numbered: 'sheng1', meaning: 'sound; voice', level: '3-4' },
+        { sc: '音', tc: '音', marked: 'yīn', plain: 'yin', numbered: 'yin1', meaning: 'tone; sound', level: '3-4' },
+        { sc: '词', tc: '詞', marked: 'cí', plain: 'ci', numbered: 'ci2', meaning: 'word; phrase', level: '3-4' },
+        { sc: '句', tc: '句', marked: 'jù', plain: 'ju', numbered: 'ju4', meaning: 'sentence', level: '3-4' },
+        { sc: '课', tc: '課', marked: 'kè', plain: 'ke', numbered: 'ke4', meaning: 'lesson; class', level: '3-4' },
+        { sc: '题', tc: '題', marked: 'tí', plain: 'ti', numbered: 'ti2', meaning: 'topic; question', level: '3-4' },
+        { sc: '错', tc: '錯', marked: 'cuò', plain: 'cuo', numbered: 'cuo4', meaning: 'wrong; mistake', level: '3-4' },
+        { sc: '改', tc: '改', marked: 'gǎi', plain: 'gai', numbered: 'gai3', meaning: 'to change; revise', level: '3-4' },
+        { sc: '换', tc: '換', marked: 'huàn', plain: 'huan', numbered: 'huan4', meaning: 'to exchange', level: '3-4' },
+        { sc: '借', tc: '借', marked: 'jiè', plain: 'jie', numbered: 'jie4', meaning: 'to borrow; lend', level: '3-4' },
+        { sc: '找', tc: '找', marked: 'zhǎo', plain: 'zhao', numbered: 'zhao3', meaning: 'to look for', level: '3-4' },
+        { sc: '帮', tc: '幫', marked: 'bāng', plain: 'bang', numbered: 'bang1', meaning: 'to help', level: '3-4' },
+        { sc: '忘', tc: '忘', marked: 'wàng', plain: 'wang', numbered: 'wang4', meaning: 'to forget', level: '3-4' },
+        { sc: '记', tc: '記', marked: 'jì', plain: 'ji', numbered: 'ji4', meaning: 'to remember', level: '3-4' },
+        { sc: '懂', tc: '懂', marked: 'dǒng', plain: 'dong', numbered: 'dong3', meaning: 'to understand', level: '3-4' },
+        { sc: '笑', tc: '笑', marked: 'xiào', plain: 'xiao', numbered: 'xiao4', meaning: 'to laugh; smile', level: '3-4' },
+        { sc: '哭', tc: '哭', marked: 'kū', plain: 'ku', numbered: 'ku1', meaning: 'to cry', level: '3-4' },
+        { sc: '跑', tc: '跑', marked: 'pǎo', plain: 'pao', numbered: 'pao3', meaning: 'to run', level: '3-4' },
+        { sc: '跳', tc: '跳', marked: 'tiào', plain: 'tiao', numbered: 'tiao4', meaning: 'to jump', level: '3-4' },
+        { sc: '飞', tc: '飛', marked: 'fēi', plain: 'fei', numbered: 'fei1', meaning: 'to fly', level: '3-4' },
+        { sc: '游', tc: '遊', marked: 'yóu', plain: 'you', numbered: 'you2', meaning: 'to swim; roam', level: '3-4' },
+        { sc: '走', tc: '走', marked: 'zǒu', plain: 'zou', numbered: 'zou3', meaning: 'to walk', level: '3-4' },
+        { sc: '站', tc: '站', marked: 'zhàn', plain: 'zhan', numbered: 'zhan4', meaning: 'to stand; station', level: '3-4' },
+        { sc: '坐', tc: '坐', marked: 'zuò', plain: 'zuo', numbered: 'zuo4', meaning: 'to sit', level: '3-4' },
+        { sc: '睡', tc: '睡', marked: 'shuì', plain: 'shui', numbered: 'shui4', meaning: 'to sleep', level: '3-4' },
+        { sc: '醒', tc: '醒', marked: 'xǐng', plain: 'xing', numbered: 'xing3', meaning: 'to wake up', level: '3-4' },
+        { sc: '饿', tc: '餓', marked: 'è', plain: 'e', numbered: 'e4', meaning: 'hungry', level: '3-4' },
+        { sc: '渴', tc: '渴', marked: 'kě', plain: 'ke', numbered: 'ke3', meaning: 'thirsty', level: '3-4' },
+        { sc: '饱', tc: '飽', marked: 'bǎo', plain: 'bao', numbered: 'bao3', meaning: 'full (from eating)', level: '3-4' },
+        { sc: '甜', tc: '甜', marked: 'tián', plain: 'tian', numbered: 'tian2', meaning: 'sweet', level: '3-4' },
+        { sc: '酸', tc: '酸', marked: 'suān', plain: 'suan', numbered: 'suan1', meaning: 'sour', level: '3-4' },
+        { sc: '苦', tc: '苦', marked: 'kǔ', plain: 'ku', numbered: 'ku3', meaning: 'bitter', level: '3-4' },
+        { sc: '辣', tc: '辣', marked: 'là', plain: 'la', numbered: 'la4', meaning: 'spicy', level: '3-4' },
+        { sc: '盐', tc: '鹽', marked: 'yán', plain: 'yan', numbered: 'yan2', meaning: 'salt', level: '3-4' },
+        { sc: '糖', tc: '糖', marked: 'táng', plain: 'tang', numbered: 'tang2', meaning: 'sugar; candy', level: '3-4' },
+        { sc: '肉', tc: '肉', marked: 'ròu', plain: 'rou', numbered: 'rou4', meaning: 'meat', level: '3-4' },
+        { sc: '蛋', tc: '蛋', marked: 'dàn', plain: 'dan', numbered: 'dan4', meaning: 'egg', level: '3-4' },
+        { sc: '奶', tc: '奶', marked: 'nǎi', plain: 'nai', numbered: 'nai3', meaning: 'milk', level: '3-4' },
+        { sc: '米', tc: '米', marked: 'mǐ', plain: 'mi', numbered: 'mi3', meaning: 'rice; meter', level: '3-4' },
+        { sc: '油', tc: '油', marked: 'yóu', plain: 'you', numbered: 'you2', meaning: 'oil', level: '3-4' },
+        { sc: '船', tc: '船', marked: 'chuán', plain: 'chuan', numbered: 'chuan2', meaning: 'boat; ship', level: '3-4' },
+        { sc: '桥', tc: '橋', marked: 'qiáo', plain: 'qiao', numbered: 'qiao2', meaning: 'bridge', level: '3-4' },
+        { sc: '河', tc: '河', marked: 'hé', plain: 'he', numbered: 'he2', meaning: 'river', level: '3-4' },
+        { sc: '海', tc: '海', marked: 'hǎi', plain: 'hai', numbered: 'hai3', meaning: 'sea; ocean', level: '3-4' },
+        { sc: '湖', tc: '湖', marked: 'hú', plain: 'hu', numbered: 'hu2', meaning: 'lake', level: '3-4' },
+        { sc: '林', tc: '林', marked: 'lín', plain: 'lin', numbered: 'lin2', meaning: 'forest; woods', level: '3-4' },
+        { sc: '园', tc: '園', marked: 'yuán', plain: 'yuan', numbered: 'yuan2', meaning: 'garden; park', level: '3-4' },
+
+        // HSK 5-6 (45)
+        { sc: '虑', tc: '慮', marked: 'lǜ', plain: 'lü', numbered: 'lü4', meaning: 'to consider; worry', level: '5-6' },
+        { sc: '略', tc: '略', marked: 'lüè', plain: 'lüe', numbered: 'lüe4', meaning: 'brief; strategy', level: '5-6' },
+        { sc: '晨', tc: '晨', marked: 'chén', plain: 'chen', numbered: 'chen2', meaning: 'early morning', level: '5-6' },
+        { sc: '昏', tc: '昏', marked: 'hūn', plain: 'hun', numbered: 'hun1', meaning: 'dusk; dim', level: '5-6' },
+        { sc: '暖', tc: '暖', marked: 'nuǎn', plain: 'nuan', numbered: 'nuan3', meaning: 'warm', level: '5-6' },
+        { sc: '凉', tc: '涼', marked: 'liáng', plain: 'liang', numbered: 'liang2', meaning: 'cool', level: '5-6' },
+        { sc: '湿', tc: '濕', marked: 'shī', plain: 'shi', numbered: 'shi1', meaning: 'wet; humid', level: '5-6' },
+        { sc: '润', tc: '潤', marked: 'rùn', plain: 'run', numbered: 'run4', meaning: 'moist; smooth', level: '5-6' },
+        { sc: '柔', tc: '柔', marked: 'róu', plain: 'rou', numbered: 'rou2', meaning: 'soft; gentle', level: '5-6' },
+        { sc: '刚', tc: '剛', marked: 'gāng', plain: 'gang', numbered: 'gang1', meaning: 'firm; just now', level: '5-6' },
+        { sc: '稳', tc: '穩', marked: 'wěn', plain: 'wen', numbered: 'wen3', meaning: 'steady; stable', level: '5-6' },
+        { sc: '静', tc: '靜', marked: 'jìng', plain: 'jing', numbered: 'jing4', meaning: 'quiet; calm', level: '5-6' },
+        { sc: '闹', tc: '鬧', marked: 'nào', plain: 'nao', numbered: 'nao4', meaning: 'noisy; lively', level: '5-6' },
+        { sc: '忙', tc: '忙', marked: 'máng', plain: 'mang', numbered: 'mang2', meaning: 'busy', level: '5-6' },
+        { sc: '闲', tc: '閒', marked: 'xián', plain: 'xian', numbered: 'xian2', meaning: 'free; idle', level: '5-6' },
+        { sc: '勤', tc: '勤', marked: 'qín', plain: 'qin', numbered: 'qin2', meaning: 'diligent', level: '5-6' },
+        { sc: '懒', tc: '懶', marked: 'lǎn', plain: 'lan', numbered: 'lan3', meaning: 'lazy', level: '5-6' },
+        { sc: '笨', tc: '笨', marked: 'bèn', plain: 'ben', numbered: 'ben4', meaning: 'clumsy; foolish', level: '5-6' },
+        { sc: '巧', tc: '巧', marked: 'qiǎo', plain: 'qiao', numbered: 'qiao3', meaning: 'skillful; clever', level: '5-6' },
+        { sc: '诚', tc: '誠', marked: 'chéng', plain: 'cheng', numbered: 'cheng2', meaning: 'honest; sincere', level: '5-6' },
+        { sc: '阔', tc: '闊', marked: 'kuò', plain: 'kuo', numbered: 'kuo4', meaning: 'wide; broad', level: '5-6' },
+        { sc: '善', tc: '善', marked: 'shàn', plain: 'shan', numbered: 'shan4', meaning: 'kind; good', level: '5-6' },
+        { sc: '慎', tc: '慎', marked: 'shèn', plain: 'shen', numbered: 'shen4', meaning: 'cautious; prudent', level: '5-6' },
+        { sc: '美', tc: '美', marked: 'měi', plain: 'mei', numbered: 'mei3', meaning: 'beautiful', level: '5-6' },
+        { sc: '丑', tc: '醜', marked: 'chǒu', plain: 'chou', numbered: 'chou3', meaning: 'ugly', level: '5-6' },
+        { sc: '贫', tc: '貧', marked: 'pín', plain: 'pin', numbered: 'pin2', meaning: 'poor', level: '5-6' },
+        { sc: '富', tc: '富', marked: 'fù', plain: 'fu', numbered: 'fu4', meaning: 'rich; wealthy', level: '5-6' },
+        { sc: '聪', tc: '聰', marked: 'cōng', plain: 'cong', numbered: 'cong1', meaning: 'clever; bright', level: '5-6' },
+        { sc: '弱', tc: '弱', marked: 'ruò', plain: 'ruo', numbered: 'ruo4', meaning: 'weak', level: '5-6' },
+        { sc: '赢', tc: '贏', marked: 'yíng', plain: 'ying', numbered: 'ying2', meaning: 'to win', level: '5-6' },
+        { sc: '输', tc: '輸', marked: 'shū', plain: 'shu', numbered: 'shu1', meaning: 'to lose', level: '5-6' },
+        { sc: '奖', tc: '獎', marked: 'jiǎng', plain: 'jiang', numbered: 'jiang3', meaning: 'award; prize', level: '5-6' },
+        { sc: '罚', tc: '罰', marked: 'fá', plain: 'fa', numbered: 'fa2', meaning: 'to punish; fine', level: '5-6' },
+        { sc: '租', tc: '租', marked: 'zū', plain: 'zu', numbered: 'zu1', meaning: 'to rent', level: '5-6' },
+        { sc: '卖', tc: '賣', marked: 'mài', plain: 'mai', numbered: 'mai4', meaning: 'to sell', level: '5-6' },
+        { sc: '买', tc: '買', marked: 'mǎi', plain: 'mai', numbered: 'mai3', meaning: 'to buy', level: '5-6' },
+        { sc: '付', tc: '付', marked: 'fù', plain: 'fu', numbered: 'fu4', meaning: 'to pay', level: '5-6' },
+        { sc: '存', tc: '存', marked: 'cún', plain: 'cun', numbered: 'cun2', meaning: 'to store; save', level: '5-6' },
+        { sc: '取', tc: '取', marked: 'qǔ', plain: 'qu', numbered: 'qu3', meaning: 'to take; withdraw', level: '5-6' },
+        { sc: '寄', tc: '寄', marked: 'jì', plain: 'ji', numbered: 'ji4', meaning: 'to mail; send', level: '5-6' },
+        { sc: '拆', tc: '拆', marked: 'chāi', plain: 'chai', numbered: 'chai1', meaning: 'to open; dismantle', level: '5-6' },
+        { sc: '修', tc: '修', marked: 'xiū', plain: 'xiu', numbered: 'xiu1', meaning: 'to repair', level: '5-6' },
+        { sc: '建', tc: '建', marked: 'jiàn', plain: 'jian', numbered: 'jian4', meaning: 'to build', level: '5-6' },
+        { sc: '造', tc: '造', marked: 'zào', plain: 'zao', numbered: 'zao4', meaning: 'to create; make', level: '5-6' },
+        { sc: '毁', tc: '毀', marked: 'huǐ', plain: 'hui', numbered: 'hui3', meaning: 'to destroy', level: '5-6' }
+      ];
+
       const WORDS = [
         // HSK 1-2 (45)
         { sc: '你好', tc: '你好', marked: 'nǐ hǎo', plain: 'nihao', numbered: 'ni3hao3', meaning: 'hello', level: '1-2' },
@@ -2705,6 +2864,12 @@
           return customItems.map((it) => ({ ...it, status: 'upcoming', typed: '', hinted: false, hadError: false }));
         }
 
+        if (mode === 'characters') {
+          const pool = shuffle(filterByLevel(CHARACTERS));
+          const count = Math.min(settings.wordLength, pool.length);
+          return pool.slice(0, count).map((it) => ({ ...it, status: 'upcoming', typed: '', hinted: false, hadError: false }));
+        }
+
         if (mode === 'words') {
           const pool = shuffle(filterByLevel(WORDS));
           const count = Math.min(settings.wordLength, pool.length);
@@ -2880,7 +3045,7 @@
           btn.classList.toggle('active', btn.dataset.tone === settings.toneMode);
         });
 
-        const showLevels = settings.mode === 'words' || settings.mode === 'phrases';
+        const showLevels = settings.mode === 'characters' || settings.mode === 'words' || settings.mode === 'phrases';
         els.levelGroup.classList.toggle('hidden', !showLevels);
         els.levelDivider.classList.toggle('hidden', !showLevels);
         els.levelGroup.querySelectorAll('.cfg-btn').forEach((btn) => {
@@ -2890,7 +3055,7 @@
         // Dynamic length selector
         let options = [];
         let activeVal = 25;
-        if (settings.mode === 'words' || settings.mode === 'phrases' || settings.mode === 'mistakes') {
+        if (settings.mode === 'characters' || settings.mode === 'words' || settings.mode === 'phrases' || settings.mode === 'mistakes') {
           options = [10, 25, 50];
           activeVal = settings.wordLength;
         } else if (settings.mode === 'sentences') {
@@ -3845,7 +4010,7 @@
          12. EXPOSE TEST HOOK (read-only helpers for automated verification)
          ===================================================================== */
       window.__HAUZI_DAZI__ = {
-        dataset: { WORDS, PHRASES, SENTENCES, PARAGRAPHS },
+        dataset: { CHARACTERS, WORDS, PHRASES, SENTENCES, PARAGRAPHS },
         checkPinyinMatch,
         normalizePinyinText,
         getSession: () => session

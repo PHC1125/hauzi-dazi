@@ -6,7 +6,7 @@ A Monkeytype-inspired Putonghua (Mandarin) Pinyin typing practice app with a cle
 
 ## Features
 
-- **Multiple practice modes:** `words`, `phrases`, `sentences`, `paragraphs`, and a personal `mistakes` review mode.
+- **Multiple practice modes:** `characters` (single character), `words`, `phrases`, `sentences`, `paragraphs`, and a personal `mistakes` review mode.
 - **Simplified & Traditional toggle:** Switch displayed Chinese characters instantly without losing your place.
 - **Flexible Pinyin validation:**
   - Default **no tones** mode (`nihao`) and optional **tones (1-5)** mode (`ni3hao3`).
@@ -15,7 +15,7 @@ A Monkeytype-inspired Putonghua (Mandarin) Pinyin typing practice app with a cle
 - **Instant feedback:** Typed Pinyin turns **green** when correct and **red** when incorrect, with hover tooltips showing the expected Pinyin and meaning.
 - **Show Answer button:** Reveals tone-marked Pinyin, numbered Pinyin, and English meaning (marks the item as hinted).
 - **Read Aloud hints:** Uses your browser's built-in Putonghua (`zh-CN`) Web Speech API with `1.0x` / `0.7x` speed toggle and optional Auto-Speak (`After word` / `Before word`).
-- **HSK filter:** Filter `words` and `phrases` by `all`, `HSK 1-2`, `HSK 3-4`, or `HSK 5-6`.
+- **HSK filter:** Filter `characters`, `words`, and `phrases` by `all`, `HSK 1-2`, `HSK 3-4`, or `HSK 5-6`.
 - **English Meaning Peek & Strict Mode:** Optional settings to show English definitions or require the right Pinyin before advancing.
 - **Results & Mistakes Bank:** View WPM, CPM, Accuracy, a speed-over-time chart, and automatically saved trouble words in `localStorage`.
 
